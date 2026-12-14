@@ -41,6 +41,7 @@ object SyncEngine {
             var webView: WebView? = null
             var thread: HandlerThread? = null
             var handler: Handler? = null
+            val main = Handler(Looper.getMainLooper())
 
             fun finish(ok: Boolean, msg: String) {
                 if (finished) return
@@ -65,7 +66,6 @@ object SyncEngine {
             thread = t
             val h = Handler(t.looper)
             handler = h
-            val main = Handler(Looper.getMainLooper())
 
             h.postDelayed({ finish(false, "таймаут: синк не завершился за 15 минут") }, TIMEOUT_MS)
 

@@ -11,8 +11,8 @@ android {
         applicationId = "ru.fsatis.x5app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.7.10-android.1"
+        versionCode = 2
+        versionName = "1.7.11-android.1"
     }
 
     buildFeatures {
