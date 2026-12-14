@@ -150,22 +150,17 @@ class MainActivity : ComponentActivity() {
         webView.loadUrl(Web.HOME)
     }
 
-    /** Просит страницу дашборда обновить состояние входа/синка (window.__onResume). */
-    fun evaluateSessionState() {
-        webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
-    }
-
     override fun onResume() {
         super.onResume()
         webView.onResume()
-        evaluateSessionState()
+        webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 1001) {
-            // Вернулись с экрана входа — обновляем баннер/статусы (вход мог завершиться).
-            evaluateSessionState()
+            // Вернулись с экрана входа — дашборд сам опросит hasSession() через __onResume.
+            webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
         }
     }
 

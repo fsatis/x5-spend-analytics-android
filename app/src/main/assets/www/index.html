@@ -26,8 +26,6 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-/* display:flex у .btn/.demobar/.onb перебивает атрибут hidden — глушим глобально */
-[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(700px 420px at 12% -6%,var(--bg2) 0%,var(--bg) 60%);
   color:var(--fg);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -163,11 +161,6 @@ body{margin:0;background:radial-gradient(700px 420px at 12% -6%,var(--bg2) 0%,va
 .ck.on::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
 .vfoot{text-align:center;color:var(--dim);font-size:10.5px;padding:4px 0 0}
 .demo-badge{display:inline-block;font:600 9px/1 var(--mono);letter-spacing:.1em;color:#fff;background:var(--vio);border-radius:4px;padding:3px 5px;vertical-align:2px;margin-left:6px}
-/* Баннер демо-режима: явный путь из демо к входу */
-.demobar{display:flex;align-items:center;gap:11px;background:var(--accent-dim);border:1px solid var(--accent-line);border-radius:12px;padding:10px 13px;margin:0 0 11px}
-.demobar .tx{flex:1;font-size:11.5px;line-height:1.45;color:var(--fg)}
-.demobar .tx b{color:var(--acc)}
-.demobar .go{flex:none;background:var(--acc);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:12.5px;font-weight:700;cursor:pointer}
 
 /* ===== Онбординг ===== */
 .onb{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
@@ -191,10 +184,6 @@ svg{display:block}
       <div class="s" id="ov-sub">декабрь 2026 · 1 284 чека · 26 мес.</div>
     </div>
     <div class="pill" id="syncPill"><span class="dot ok"></span><span id="syncPillText">синк 2 ч назад</span></div>
-  </div>
-  <div class="demobar" id="demoBar" hidden>
-    <div class="tx"><b>Демо-режим.</b> Цифры на экранах — примерные. Войдите в X5 Клуб, чтобы увидеть историю своих покупок.</div>
-    <button class="go" id="demoBarLogin">Войти</button>
   </div>
   <div class="kpis">
     <div class="kpi on"><div class="l">Расходы · 30 дней</div><div class="v">18 420 ₽</div><div class="n">34 чека · 540 ₽ средний</div></div>
@@ -416,7 +405,6 @@ svg{display:block}
       <div class="sl">Аккаунт X5 Клуб</div>
       <div class="sv" id="loginState">не выполнен вход</div>
       <div class="btn plain" style="margin-top:11px" id="btnLogin">Войти на x5club.ru</div>
-      <div class="btn danger" style="margin-top:8px" id="btnLogout" hidden>Выйти из аккаунта</div>
     </div>
     <div class="set">
       <div class="sl">Глубина истории</div>

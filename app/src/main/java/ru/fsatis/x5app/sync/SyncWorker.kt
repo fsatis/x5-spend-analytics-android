@@ -5,13 +5,14 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import ru.fsatis.x5app.MainActivity
 import ru.fsatis.x5app.R
-import ru.fsatis.x5app.net.SessionStore
+import ru.fsatis.x5app.Web
 
 /**
  * Воркер синка. Запускается WorkManager'ом: периодически раз в 6 часов и по кнопке
@@ -22,7 +23,7 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        if (!SessionStore.isActive(applicationContext)) {
+        if (!hasSession()) {
             // Без сессии ретраить бессмысленно — пользователь сам обновит после входа.
             SyncState.fail("нет сессии — войдите в X5 Клуб (Экран «Ещё» → Войти)")
             return Result.success()
@@ -35,20 +36,14 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
         }
         return try {
             val (ok, msg) = SyncEngine.run(applicationContext)
-            if (ok) {
-                Result.success()
-            } else {
-                // Синк словил 401/403 — сессия протухла, сбрасываем, чтобы дашборд
-                // честно показал «войдите» вместо ложного «всё синхронно».
-                if (msg.contains("есси", ignoreCase = true)) {
-                    SessionStore.clear(applicationContext)
-                }
-                Result.retry()
-            }
+            if (ok) Result.success() else Result.retry()
         } catch (e: Exception) {
             Result.retry()
         }
     }
+
+    private fun hasSession(): Boolean =
+        !CookieManager.getInstance().getCookie(Web.API_ORIGIN).isNullOrEmpty()
 
     private fun createForegroundInfo(): ForegroundInfo {
         val channelId = "sync"

@@ -2,6 +2,7 @@ package ru.fsatis.x5app.sync
 
 import android.content.Context
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.util.Log
 import android.webkit.JavascriptInterface
@@ -17,20 +18,14 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Headless-движок синка: невидимый WebView грузит assets/www/sync/sync.html,
- * где работает JS-драйвер синка (тот же код, что в расширении, см. контракт
- * в assets/www/ext/README.md). Запросы к API идут через X5Fetch-мост (OkHttp),
- * данные пишутся в IndexedDB на origin appassets.androidplatform.net —
- * дашборд видит их сразу.
+ * Headless-движок синка: невидимый WebView на отдельном HandlerThread грузит
+ * assets/www/sync/sync.html, где работает JS-драйвер синка (тот же код, что в расширении,
+ * см. контракт в assets/www/ext/README.md). Запросы к API идут через X5Fetch-мост (OkHttp),
+ * данные пишутся в IndexedDB на origin appassets.androidplatform.net — дашборд видит их сразу.
  *
  * Почему WebView, а не OkHttp end-to-end: ответы API упакованы в turbo-stream,
  * декодер уже есть в JS-коде расширения (vendor/turbo-stream.mjs) — переиспользуем его,
  * а не переписываем на Kotlin.
- *
- * ВАЖНО: WebView можно создавать ТОЛЬКО в главном (UI) потоке — иначе
- * IllegalStateException: Calling methods on another thread than the UI thread.
- * Поэтому вся работа с WebView здесь идёт через Handler(Looper.getMainLooper()):
- * SyncWorker сам исполняется на фоновой корутине, но WebView живёт на главной.
  */
 object SyncEngine {
 
@@ -42,27 +37,37 @@ object SyncEngine {
         val appContext = context.applicationContext
         SyncState.running()
         return suspendCancellableCoroutine { cont ->
-            val main = Handler(Looper.getMainLooper())
             var finished = false
             var webView: WebView? = null
+            var thread: HandlerThread? = null
+            var handler: Handler? = null
 
             fun finish(ok: Boolean, msg: String) {
                 if (finished) return
                 finished = true
                 if (ok) SyncState.ok(msg) else SyncState.fail(msg)
-                main.removeCallbacksAndMessages(null)
+                val h = handler
+                val wv = webView
+                val t = thread
+                h?.removeCallbacksAndMessages(null)
                 main.post {
                     try {
-                        webView?.stopLoading()
-                        webView?.destroy()
+                        wv?.destroy()
                     } catch (e: Exception) {
                         Log.w(TAG, "webview destroy: ${e.message}")
                     }
+                    t?.quitSafely()
                 }
                 if (cont.isActive) cont.resume(ok to msg)
             }
 
-            main.postDelayed({ finish(false, "таймаут: синк не завершился за 15 минут") }, TIMEOUT_MS)
+            val t = HandlerThread("x5-sync-webview").also { it.start() }
+            thread = t
+            val h = Handler(t.looper)
+            handler = h
+            val main = Handler(Looper.getMainLooper())
+
+            h.postDelayed({ finish(false, "таймаут: синк не завершился за 15 минут") }, TIMEOUT_MS)
 
             main.post {
                 try {

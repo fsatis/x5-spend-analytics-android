@@ -127,12 +127,6 @@
     var dot = pill.querySelector('.dot');
     var st = window.X5.syncState();
     if (!st) { text.textContent = 'демо-режим'; dot.className = 'dot'; return; }
-    // вход не подтверждён — показываем демо, а не «всё синхронно»
-    if (!window.X5.hasSession()) {
-      text.textContent = 'демо-данные · нужен вход';
-      dot.className = 'dot';
-      return;
-    }
     if (st.status === 'running') {
       text.textContent = 'синк: ' + (st.message || 'идёт') +
         (st.monthsTotal ? ' (' + st.monthsDone + '/' + st.monthsTotal + ')' : '');
@@ -158,28 +152,10 @@
 
   function refreshLoginState() {
     var el = document.getElementById('loginState');
-    var btnLogin = document.getElementById('btnLogin');
-    var btnLogout = document.getElementById('btnLogout');
-    if (!window.X5.native) {
-      el.textContent = 'демо-режим (нет нативной оболочки)';
-      btnLogout.hidden = true;
-      return;
-    }
+    if (!window.X5.native) { el.textContent = 'демо-режим (нет нативной оболочки)'; return; }
     var ok = window.X5.hasSession();
-    el.textContent = ok
-      ? '✓ вход выполнен — сессия X5 активна'
-      : 'не выполнен вход — на экранах демонстрационные данные';
+    el.textContent = ok ? '✓ вход выполнен — сессия x5club.ru активна' : 'не выполнен вход';
     el.style.color = ok ? 'var(--ok)' : '';
-    btnLogin.hidden = ok;      // вошёл — прячем «Войти», показываем «Выйти»
-    btnLogout.hidden = !ok;
-  }
-
-  /* ---------- баннер демо-режима на Обзоре ---------- */
-  function updateDemoBar() {
-    var bar = document.getElementById('demoBar');
-    if (!bar) return;
-    var show = window.X5.native && !window.X5.hasSession();
-    bar.hidden = !show;
   }
 
   /* ---------- кнопки экрана «Ещё» ---------- */
@@ -190,16 +166,6 @@
 
   document.getElementById('btnLogin').addEventListener('click', function () {
     if (window.X5App) window.X5App.openLogin();
-  });
-
-  document.getElementById('btnLogout').addEventListener('click', function () {
-    if (!confirm('Выйти из X5 Клуба? Локальные данные аналитики останутся на устройстве.')) return;
-    if (window.X5App) window.X5App.logout();
-  });
-
-  document.getElementById('demoBarLogin').addEventListener('click', function () {
-    if (window.X5App) window.X5App.openLogin();
-    else updateDemoBar();
   });
 
   document.getElementById('btnCsv').addEventListener('click', function () {
@@ -251,13 +217,11 @@
   window.__onResume = function () {
     checkOnboarding();
     refreshLoginState();
-    updateDemoBar();
     refreshSyncPill();
   };
 
   checkOnboarding();
   refreshLoginState();
-  updateDemoBar();
   refreshSyncPill();
   setInterval(refreshSyncPill, 20000);
 })();
