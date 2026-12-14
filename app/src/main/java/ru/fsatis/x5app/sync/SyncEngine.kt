@@ -32,8 +32,20 @@ object SyncEngine {
     private const val TAG = "SyncEngine"
     private const val TIMEOUT_MS = 15 * 60_000L
 
-    /** @return true — синк прошёл, false — ошибка (msg — человекочитаемая причина) */
-    suspend fun run(context: Context): Pair<Boolean, String> {
+    /**
+     * Ok — синк прошёл; msg — человекочитаемый итог.
+     * Auth — X5 отверг сессию (401/403/редирект на логин): ретраить бессмысленно,
+     *   воркер сбрасывает флаг «вход выполнен» в SessionStore и завершается без retry.
+     * Fail — любой другой сбой (сеть/разовый отказ/таймаут): воркер ретраит.
+     */
+    sealed class SyncResult {
+        data class Ok(val msg: String) : SyncResult()
+        data class Auth(val msg: String) : SyncResult()
+        data class Fail(val msg: String) : SyncResult()
+    }
+
+    /** @return Ok — синк прошёл; Auth — вход отвергнут; Fail — сбой (см. выше). */
+    suspend fun run(context: Context): SyncResult {
         val appContext = context.applicationContext
         SyncState.running()
         return suspendCancellableCoroutine { cont ->
@@ -43,10 +55,11 @@ object SyncEngine {
             var handler: Handler? = null
             val main = Handler(Looper.getMainLooper())
 
-            fun finish(ok: Boolean, msg: String) {
+            fun finish(kind: String?, ok: Boolean, msg: String) {
                 if (finished) return
                 finished = true
-                if (ok) SyncState.ok(msg) else SyncState.fail(msg)
+                if (kind == "auth" || msg.startsWith("вход:")) SyncState.fail(msg)
+                else if (ok) SyncState.ok(msg) else SyncState.fail(msg)
                 val h = handler
                 val wv = webView
                 val t = thread
@@ -59,70 +72,96 @@ object SyncEngine {
                     }
                     t?.quitSafely()
                 }
-                if (cont.isActive) cont.resume(ok to msg)
+                if (cont.isActive) cont.resume(when {
+                    kind == "auth" || msg.startsWith("вход:") -> SyncResult.Auth(msg)
+                    ok -> SyncResult.Ok(msg)
+                    else -> SyncResult.Fail(msg)
+                })
             }
 
-            val t = HandlerThread("x5-sync-webview").also { it.start() }
-            thread = t
-            val h = Handler(t.looper)
-            handler = h
+            // воркер остановлен/корутина отменена: WebView и поток живут вечно без этого
+            cont.invokeOnCancellation {
+                val h = handler
+                val wv = webView
+                val t = thread
+                h?.removeCallbacksAndMessages(null)
+                main.post {
+                    try {
+                        wv?.destroy()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "webview destroy (cancel): ${e.message}")
+                    }
+                    t?.quitSafely()
+                }
+            }
 
-            h.postDelayed({ finish(false, "таймаут: синк не завершился за 15 минут") }, TIMEOUT_MS)
+            try {
+                val t = HandlerThread("x5-sync-webview").also { it.start() }
+                thread = t
+                handler = Handler(t.looper)
+                val h = handler!!
 
-            main.post {
-                try {
-                    val wv = WebView(appContext)
-                    webView = wv
-                    wv.settings.javaScriptEnabled = true
-                    wv.settings.domStorageEnabled = true
+                h.postDelayed({ finish(null, false, "таймаут: синк не завершился за 15 минут") }, TIMEOUT_MS)
 
-                    val loader = WebViewAssetLoader.Builder()
-                        .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(appContext))
-                        .build()
+                main.post {
+                    try {
+                        val wv = WebView(appContext)
+                        webView = wv
+                        wv.settings.javaScriptEnabled = true
+                        wv.settings.domStorageEnabled = true
 
-                    wv.webViewClient = object : WebViewClient() {
-                        override fun shouldInterceptRequest(
-                            view: WebView, request: WebResourceRequest
-                        ) = loader.shouldInterceptRequest(request.url)
+                        val loader = WebViewAssetLoader.Builder()
+                            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(appContext))
+                            .build()
 
-                        override fun onReceivedError(
-                            view: WebView, request: WebResourceRequest, error: WebResourceError
-                        ) {
-                            if (request.isForMainFrame) {
-                                finish(false, "страница синка не загрузилась: ${error.description}")
+                        wv.webViewClient = object : WebViewClient() {
+                            override fun shouldInterceptRequest(
+                                view: WebView, request: WebResourceRequest
+                            ) = loader.shouldInterceptRequest(request.url)
+
+                            override fun onReceivedError(
+                                view: WebView, request: WebResourceRequest, error: WebResourceError
+                            ) {
+                                if (request.isForMainFrame) {
+                                    finish(null, false, "страница синка не загрузилась: ${error.description}")
+                                }
                             }
                         }
+                        wv.webChromeClient = object : WebChromeClient() {
+                            override fun onConsoleMessage(msg: android.webkit.ConsoleMessage): Boolean {
+                                Log.d(TAG, "[sync-js] ${msg.message()} @${msg.lineNumber()}")
+                                return true
+                            }
+                        }
+
+                        wv.addJavascriptInterface(JsFetchBridge(), "X5Fetch")
+                        wv.addJavascriptInterface(object : Any() {
+                            @JavascriptInterface
+                            fun progress(done: Int, total: Int, label: String) {
+                                SyncState.progress(done, total, label)
+                            }
+
+                            @JavascriptInterface
+                            fun done(ok: Boolean, msg: String, kind: String?) {
+                                finish(kind, ok, msg)
+                            }
+
+                            @JavascriptInterface
+                            fun log(s: String) {
+                                Log.d(TAG, "[sync] $s")
+                            }
+                        }, "X5Sync")
+
+                        wv.loadUrl(Web.SYNC)
+                    } catch (e: Throwable) {
+                        Log.e(TAG, "headless WebView не создался", e)
+                        finish(null, false, "headless WebView не создался: ${e.message}")
                     }
-                    wv.webChromeClient = object : WebChromeClient() {
-                        override fun onConsoleMessage(msg: android.webkit.ConsoleMessage): Boolean {
-                            Log.d(TAG, "[sync-js] ${msg.message()} @${msg.lineNumber()}")
-                            return true
-                        }
-                    }
-
-                    wv.addJavascriptInterface(JsFetchBridge(), "X5Fetch")
-                    wv.addJavascriptInterface(object : Any() {
-                        @JavascriptInterface
-                        fun progress(done: Int, total: Int, label: String) {
-                            SyncState.progress(done, total, label)
-                        }
-
-                        @JavascriptInterface
-                        fun done(ok: Boolean, msg: String) {
-                            finish(ok, msg)
-                        }
-
-                        @JavascriptInterface
-                        fun log(s: String) {
-                            Log.d(TAG, "[sync] $s")
-                        }
-                    }, "X5Sync")
-
-                    wv.loadUrl(Web.SYNC)
-                } catch (e: Throwable) {
-                    Log.e(TAG, "headless WebView не создался", e)
-                    finish(false, "headless WebView не создался: ${e.message}")
                 }
+            } catch (e: Throwable) {
+                // HandlerThread(...).start() и т.п. — иначе SyncState навсегда остался бы running
+                Log.e(TAG, "поток синка не стартовал", e)
+                finish(null, false, "поток синка x5-sync-webview не стартовал: ${e.message}")
             }
         }
     }

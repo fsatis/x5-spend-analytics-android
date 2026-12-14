@@ -13,7 +13,7 @@
  *
  * Нативный интерфейс window.X5Sync (добавляет SyncEngine):
  *   X5Sync.progress(done, total, label)  — прогресс по месяцам
- *   X5Sync.done(ok, message)             — завершение (обязательно!)
+ *   X5Sync.done(ok, message, kind?)         — завершение (обязательно!)
  *   X5Sync.log(msg)                      — лог в logcat (тег SyncEngine)
  */
 import { sync, check, X5AuthError } from "./ext/logic/sync.js";
@@ -28,8 +28,8 @@ import { sync, check, X5AuthError } from "./ext/logic/sync.js";
     console.log('[sync] ' + done + '/' + total + ' ' + label);
   }
 
-  function done(ok, msg) {
-    if (nativeSync) X5Sync.done(ok, msg);
+  function done(ok, msg, kind) {
+    if (nativeSync) X5Sync.done(ok, msg, kind);
     console.log('[sync] done: ' + msg);
   }
 
@@ -51,13 +51,13 @@ import { sync, check, X5AuthError } from "./ext/logic/sync.js";
         months: months,
         log: log,
         onProgress: function (p) { progress(p.done, p.total, p.month); },
-        onAuthError: function (msg) { done(false, 'вход: ' + msg); }
+        onAuthError: function (msg) { done(false, 'вход: ' + msg, 'auth'); }
       });
     } catch (e) {
       done(false, 'необработанная ошибка синка: ' + (e && e.message));
       return;
     }
-    if (r.authError) { done(false, 'вход: ' + r.authError); return; }
+    if (r.authError) { done(false, 'вход: ' + r.authError, 'auth'); return; }
     var total = r.total != null ? r.total : 0;
     var msg = 'синк: ' + r.new + ' новых, ' + r.upd + ' обновлено, всего ' + total +
       (r.partial ? ' · частично (' + r.error + ')' : '');

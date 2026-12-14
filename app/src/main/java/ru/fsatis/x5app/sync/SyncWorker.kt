@@ -5,14 +5,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import ru.fsatis.x5app.MainActivity
 import ru.fsatis.x5app.R
-import ru.fsatis.x5app.Web
+import ru.fsatis.x5app.net.SessionStore
 
 /**
  * Воркер синка. Запускается WorkManager'ом: периодически раз в 6 часов и по кнопке
@@ -23,7 +22,7 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        if (!hasSession()) {
+        if (!SessionStore.isActive(applicationContext)) {
             // Без сессии ретраить бессмысленно — пользователь сам обновит после входа.
             SyncState.fail("нет сессии — войдите в X5 Клуб (Экран «Ещё» → Войти)")
             return Result.success()
@@ -35,15 +34,25 @@ class SyncWorker(appContext: Context, params: WorkerParameters) :
             // воркер всё равно доработает (у WorkManager есть собственный budget).
         }
         return try {
-            val (ok, msg) = SyncEngine.run(applicationContext)
-            if (ok) Result.success() else Result.retry()
+            when (val r = SyncEngine.run(applicationContext)) {
+                is SyncEngine.SyncResult.Ok -> Result.success()
+                is SyncEngine.SyncResult.Auth -> {
+                    // X5 отверг сессию (401/403/редирект на логин): флаг «вход выполнен» врёт —
+                    // сбрасываем, чтобы дашборд и воркер не считали сессию живой, и не ретраим.
+                    SessionStore.markLoggedOut(applicationContext)
+                    SyncState.fail(r.msg)
+                    Result.success()
+                }
+                is SyncEngine.SyncResult.Fail -> {
+                    SyncState.fail(r.msg)
+                    Result.retry()
+                }
+            }
         } catch (e: Exception) {
+            SyncState.fail("неожиданная ошибка синка: ${e.message}")
             Result.retry()
         }
     }
-
-    private fun hasSession(): Boolean =
-        !CookieManager.getInstance().getCookie(Web.API_ORIGIN).isNullOrEmpty()
 
     private fun createForegroundInfo(): ForegroundInfo {
         val channelId = "sync"

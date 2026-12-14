@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import ru.fsatis.x5app.net.SessionStore
 
 /**
  * Экран входа: WebView на https://x5club.ru. Пользователь логинится как обычно
@@ -24,6 +25,7 @@ import androidx.activity.ComponentActivity
 class LoginActivity : ComponentActivity() {
 
     private lateinit var statusView: TextView
+    private lateinit var web: WebView
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +50,7 @@ class LoginActivity : ComponentActivity() {
             addView(done)
         }
 
-        val web = WebView(this)
+        web = WebView(this)
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -58,10 +60,13 @@ class LoginActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(
                 view: WebView, request: WebResourceRequest
             ): Boolean {
-                // Вход и вся навигация — только внутри x5club.ru / цикла входа X5 (id.x5.ru)
+                // Вход и вся навигация — только внутри x5club.ru / цикла входа X5 (id.x5.ru).
+                // Точное имя или суффикс через точку: endsWith пропускал бы phish-x5club.ru / notx5.ru.
                 if (request.url.scheme !in listOf("http", "https")) return true
-                return request.url.host?.endsWith("x5club.ru") != true &&
-                    request.url.host?.endsWith("x5.ru") != true
+                val host = request.url.host ?: return true
+                if (host == "x5club.ru" || host.endsWith(".x5club.ru")) return false
+                if (host == "x5.ru" || host.endsWith(".x5.ru")) return false
+                return true
             }
 
             override fun onPageFinished(view: WebView, url: String) {
@@ -103,8 +108,20 @@ class LoginActivity : ComponentActivity() {
     }
 
     private fun finishLogin() {
+        SessionStore.markLoggedIn(this)
         CookieManager.getInstance().flush()
         setResult(RESULT_OK)
         finish()
+    }
+
+    // Системное «Назад» внутри OAuth-цикла не закрывает экран: пока WebView может
+    // вернуться назад — идём назад внутри него (кнопка «Назад» браузера в середине
+    // входа), иначе закрываем экран.
+    override fun onBackPressed() {
+        if (this::web.isInitialized && web.canGoBack()) {
+            web.goBack()
+        } else {
+            super.onBackPressed()
+        }
     }
 }

@@ -11,7 +11,7 @@ import ru.fsatis.x5app.Web
  * ставит куки аналитики/AB-тестов уже на первый заход, до всякого логина. Отсюда
  * ложное «вход выполнен». Теперь сессией считается только связка:
  * пользователь ЯВНО завершил вход (кнопка «Готово» на экране входа) + куки живы.
- * Если синк поймал 401/403 — флаг сбрасывается (см. SyncWorker).
+ * Если синк поймал 401/403 — флаг сбрасывается (см. SyncWorker, markLoggedOut).
  */
 object SessionStore {
 
@@ -22,6 +22,15 @@ object SessionStore {
         context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_LOGGED_IN, true).apply()
+    }
+
+    /** Сброс только флага входа (куки не трогаем — их чистит «Выйти»/новая сессия).
+     *  Синк зовёт это, когда X5 отверг сессию (401/403/редирект на логин): флаг
+     *  «вход выполнен» больше не врёт, и следующий запуск не потратит цикл впустую. */
+    fun markLoggedOut(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_LOGGED_IN, false).apply()
     }
 
     fun isActive(context: Context): Boolean {

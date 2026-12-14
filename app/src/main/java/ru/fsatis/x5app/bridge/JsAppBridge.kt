@@ -4,13 +4,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.JavascriptInterface
-import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.widget.Toast
 import ru.fsatis.x5app.MainActivity
 import ru.fsatis.x5app.Web
 import ru.fsatis.x5app.sync.SyncScheduler
 import ru.fsatis.x5app.sync.SyncState
+import ru.fsatis.x5app.net.SessionStore
 
 /**
  * Прикладной мост для страницы дашборда (объект window.X5App в JS):
@@ -22,7 +22,7 @@ class JsAppBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun hasSession(): Boolean =
-        !CookieManager.getInstance().getCookie(Web.API_ORIGIN).isNullOrEmpty()
+        SessionStore.isActive(activity.applicationContext)
 
     @JavascriptInterface
     fun openLogin() {
