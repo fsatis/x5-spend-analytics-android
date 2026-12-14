@@ -30,41 +30,45 @@ origin, куки, фоновые задачи. Ниже — точный кон�
   `getSyncState()`, `exportCsv(fileName, content)`, `eraseData()`, `toast(msg)`,
   `appVersion()`.
 
-## Порядок подключения
+## Порядок подключения (сделано в этом дереве)
 
-1. Скопируйте из репозитория расширения:
+Веб-слой расширения уже скопирован и подключён — шаги ниже выполнены, не «сделай сам»:
 
 ```
 assets/www/ext/
-├── logic/            ← src/logic/ (sync.js, normalize.js, store.js, …)
-├── vendor/           ← src/vendor/ (turbo-stream.mjs)
-└── dashboard/        ← src/dashboard/ (если хотите показывать десктопный дашборд)
+├── logic/            ← src/logic/ расширения (sync.js, normalize.js, store.js)
+│   store.js: DB_NAME x5spend (общий origin с дашбордом), DB_VERSION 2
+│   (receipts keyPath id · items autoIncrement index receipt · meta keyPath k)
+├── vendor/           ← src/vendor/ расширения (turbo-stream.mjs)
+└── dashboard/
+    └── app-reader.js ← рендер «Чеки» (index.html → #recs) из IndexedDB x5spend:
+                        receipts + items одним проходом, сортировка по дате,
+                        разметка .rec/.item как у демо-строк (CSS/CSV из app.js работают),
+                        пустой склад — демо-разметка остаётся заглушкой
 ```
 
-2. В `sync/sync-core.js` замените `runDemoSync()` на драйвер вокруг вашей логики:
+`sync/sync-core.js` — ES-модуль (`<script type="module" src="sync-core.js">` в
+`sync/sync.html`) вокруг настоящего драйвера из `ext/logic/sync.js`:
 
 ```js
-// ES-модули в WebView работают: <script type="module" src="…"></script>
-import { syncMonths } from '../ext/logic/sync.js';   // ваша функция синка
-
-async function runSync() {
-  X5Sync.progress(0, months.length, 'старт');
-  for (const [i, m] of months.entries()) {
-    const receipts = await syncMonths(m);  // внутри — обычный fetch('https://x5club.ru/api/…'):
-                                           // шим перехватит и отдаст в OkHttp с куками
-    await store.putMonth(m, receipts);     // пишем в IndexedDB как обычно
-    X5Sync.progress(i + 1, months.length, 'месяц ' + m);
-  }
-  X5Sync.done(true, 'синхронизировано ' + months.length + ' мес.');
-}
+import { sync, check, X5AuthError } from './ext/logic/sync.js';
+// POST https://x5club.ru/lk/history.data · страницы/месяцы/turbo-stream decode
+// мёртвая сессия: 202 + сырой текст с "redirect"/"/auth/" проверяется ДО decode
+// 401/403 — куки отвергнуты · 429 — лимит частоты (пауза 2 мин)
+// receipts + items (DELETE+insert) пишутся в IndexedDB origin appassets.androidplatform.net
 ```
 
-Если `sync.js` — ES-модуль, подключайте его через `<script type="module">`
-(как в `background.js` расширения), а не `import` из классического скрипта.
+`index.html` подключает `ext/dashboard/app-reader.js` (классический скрипт, после
+`bridge.js`, до `app.js`); заголовок «Чеки» — `#recsCount`, reader обновляет его
+счётчиком. `app.js` вызывает `window.X5Reader.render()` при загрузке и в
+`window.__onResume`.
 
-3. Данные должны лежать в IndexedDB на том же origin — дашборд (`index.html`)
-   читает их напрямую. Сейчас на экранах демонстрационные цифры из макета;
-   рендер реальных данных — замена секций `#scr-*` на генерацию из IDB.
+Нативный интерфейс тот же (`window.X5Sync.progress/done/log` headless-синк,
+`window.X5Fetch` — мост только `https://x5club.ru/`); fetch-шим в `bridge.js`
+отдаёт запросы `https://x5club.ru/*` в OkHttp с куками `CookieManager` — без CORS.
+
+Данные лежат в IndexedDB на том же origin — дашборд читает их напрямую рендером
+в `#recs`, а не заменой секций `#scr-*` (экраны остаются штатными).
 
 ## Проверка без Android Studio
 

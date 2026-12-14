@@ -1,0 +1,51 @@
+name: Release APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
+      ANDROID_HOME: /home/runner/android-sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK (cmdline-tools 11076708, build-tools 34.0.0, platform android-35)
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"
+          mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-35"
+
+      - name: Build debug APK
+        run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
+
+      - name: Create GitHub Release and attach APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: X5 Spend Analytics ${{ github.ref_name }}
+          body: |
+            Загрузка чеков в дашборд: реальный драйвер синка из рабочего расширения.
+            - POST x5club.ru/lk/history.data: месяцы/страницы, turbo-stream decode, лимит 429 (пауза), мёртвая сессия 202+redirect проверяется СЫРЫМ текстом до decode (спинер после «Войти» больше не гоняет месяцы впустую)
+            - 401/403 — куки отвергнуты, с текстом в статус синка
+            - IndexedDB x5spend v2: receipts (keyPath id) + items (index receipt) + meta (keyPath k) — один origin у синка и дашборда
+            - экран «Чеки» рендерится из IndexedDB (ext/dashboard/app-reader.js), а не демо-разметкой; счётчик в шапке экрана; CSV-выгрузка работает с реальными строками
+            - правило входа *.x5.ru (id.x5.ru не режется в середине OAuth) и жизненный цикл headless WebView на main looper — перенесены ранее и в этой сборке
+            APK собирается в этом же прогоне (assembleDebug) и прикрепляется к релизу.
+          files: app/build/outputs/apk/debug/app-debug.apk

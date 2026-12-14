@@ -1,28 +1,27 @@
 /* sync-core.js — драйвер синка для headless-страницы (assets/www/sync/sync.html).
  *
- * ЭТО ТОЧКА ИНТЕГРАЦИИ РАСШИРЕНИЯ.
- *
- * Сейчас здесь стоит демонстрационный драйвер: он проверяет, что fetch-мост жив,
- * и кладёт в IndexedDB (db: "x5spend", store: "receipts") тестовую запись.
- *
- * КАК ПОДКЛЮЧИТЬ РЕАЛЬНЫЙ СИНК (подробности — ext/README.md):
- *   1. скопируйте src/logic/*.js и vendor/turbo-stream.mjs из репозитория расширения в assets/www/ext/
- *   2. в runSync() вызывайте ваш sync: тот же код, что в background.js,
- *      запросы к https://x5club.ru/* через обычный fetch — шим в bridge.js
- *      сам отправит их в нативный OkHttp;
- *   3. данные пишите в IndexedDB — origin тот же, что у дашборда
- *      (https://appassets.androidplatform.net), дашборд увидит их сразу.
+ * ТОЧКА ИНТЕГРАЦИИ РАСШИРЕНИЯ v2 (реальный драйвер из рабочего расширения,
+ * src/logic/sync.js, портирован 1:1 в ext/logic/sync.js; схема IndexedDB —
+ * ext/logic/store.js, db x5spend v2: receipts keyPath id / items index receipt /
+ * meta keyPath k). Раньше здесь стоял демо-драйвер: GET корня x5club.ru +
+ * одна демо-запись. Теперь это обвязка над настоящим sync():
+ *   POST https://x5club.ru/lk/history.data (страницы/месяцы/turbo-stream decode)
+ *   мёртвая сессия: 202 + сырой текст с "redirect"/"/auth/" до декодирования
+ *   401/403 — куки отвергнуты; 429 — лимит частоты (пауза 2 мин)
+ *   запись receipts + items (DELETE+insert) в IndexedDB общего origin —
+ *   дашборд (index.html) рендерит их через ext/dashboard/app-reader.js
  *
  * Нативный интерфейс window.X5Sync (добавляет SyncEngine):
  *   X5Sync.progress(done, total, label)  — прогресс по месяцам
  *   X5Sync.done(ok, message)             — завершение (обязательно!)
  *   X5Sync.log(msg)                      — лог в logcat (тег SyncEngine)
  */
+import { sync, check, X5AuthError } from "./ext/logic/sync.js";
+
 (function () {
   'use strict';
 
   var nativeSync = typeof window.X5Sync !== 'undefined';
-  var nativeApp = typeof window.X5App !== 'undefined';
 
   function progress(done, total, label) {
     if (nativeSync) X5Sync.progress(done, total, label);
@@ -39,72 +38,48 @@
     console.log('[sync] ' + msg);
   }
 
-  /* ---------- IndexedDB: простая обёртка ---------- */
-  var DB_NAME = 'x5spend';
-  var DB_VERSION = 1;
+  /* глубина истории: UI «Ещё → Глубина истории» (12/24/36/60) не подключён к
+     нативному интерфейсу X5Sync — пока он не передаёт месяцы, держим 12;
+     window.__x5SyncMonths перекрывает, если кто-то выставит до запуска. */
+  var months = (typeof window.__x5SyncMonths === 'number') ? window.__x5SyncMonths : 12;
 
-  function openDb() {
-    return new Promise(function (resolve, reject) {
-      var req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = function () {
-        var db = req.result;
-        if (!db.objectStoreNames.contains('receipts')) db.createObjectStore('receipts', { keyPath: 'id' });
-        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'k' });
-      };
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error); };
-    });
-  }
-
-  function put(db, store, value) {
-    return new Promise(function (resolve, reject) {
-      var tx = db.transaction(store, 'readwrite');
-      tx.objectStore(store).put(value);
-      tx.oncomplete = resolve;
-      tx.onerror = function () { reject(tx.error); };
-    });
-  }
-
-  /* ---------- демонстрационный синк ---------- */
-  var DEMO_ENDPOINT = 'https://x5club.ru/'; // корень сайта: ответ 200/302 покажет, что мост и куки живы
-
-  async function runDemoSync() {
-    log('старт демо-синка, fetch-мост: ' + (window.X5.native ? 'нативный (OkHttp)' : 'браузерный'));
-
-    progress(0, 3, 'проверка сессии x5club.ru');
-    var okResponse = false;
+  async function runSync() {
+    log('старт синка, fetch-мост: ' + (window.X5 && window.X5.native ? 'нативный (OkHttp)' : 'браузерный') + ', глубина ' + months + ' мес');
+    var r;
     try {
-      var res = await fetch(DEMO_ENDPOINT, { method: 'GET' });
-      log('GET ' + DEMO_ENDPOINT + ' → ' + res.status);
-      okResponse = res.status > 0 && res.status < 500;
-      if (res.status === 401 || res.status === 403) {
-        done(false, 'сессия не активна — войдите в X5 Клуб (Экран «Ещё» → Войти)');
-        return;
-      }
+      r = await sync({
+        months: months,
+        log: log,
+        onProgress: function (p) { progress(p.done, p.total, p.month); },
+        onAuthError: function (msg) { done(false, 'вход: ' + msg); }
+      });
     } catch (e) {
-      done(false, 'запрос к x5club.ru не прошёл: ' + e.message);
+      done(false, 'необработанная ошибка синка: ' + (e && e.message));
       return;
     }
-
-    progress(1, 3, 'запись демо-данных в IndexedDB');
-    var db = await openDb();
-    await put(db, 'meta', { k: 'lastSync', v: Date.now() });
-    await put(db, 'receipts', {
-      id: 'demo-receipt-1',
-      date: new Date().toISOString(),
-      store: 'Пятёрочка',
-      place: 'Ленинский, 87',
-      sum: 643.10,
-      items: 11,
-      demo: true
-    });
-
-    progress(2, 3, 'завершение');
-    log('демо-синок прошёл: мост, куки и IndexedDB работают');
-    done(true, 'демо-синок: ' + (okResponse ? 'API доступен, мост работает' : 'мост работает'));
+    if (r.authError) { done(false, 'вход: ' + r.authError); return; }
+    var total = r.total != null ? r.total : 0;
+    var msg = 'синк: ' + r.new + ' новых, ' + r.upd + ' обновлено, всего ' + total +
+      (r.partial ? ' · частично (' + r.error + ')' : '');
+    if (r.discountSum) msg += ' · скидки ' + Math.round(r.discountSum * 100) / 100;
+    done(true, msg);
   }
 
-  runDemoSync().catch(function (e) {
+  /* живая проверка доступа без записи данных: одна страница за 45 дней.
+     для диагностики из консоли: window.__x5driver.check() */
+  async function runCheck() {
+    try {
+      var msg = await check();
+      log(msg);
+      return msg;
+    } catch (e) {
+      return 'вход не работает: ' + (e && e.message);
+    }
+  }
+
+  window.__x5driver = { sync: runSync, check: runCheck };
+
+  runSync().catch(function (e) {
     done(false, 'необработанная ошибка синка: ' + (e && e.message));
   });
 })();

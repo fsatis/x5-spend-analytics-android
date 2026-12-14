@@ -218,10 +218,12 @@
     checkOnboarding();
     refreshLoginState();
     refreshSyncPill();
+    if (window.X5Reader) window.X5Reader.render();
   };
 
   checkOnboarding();
   refreshLoginState();
   refreshSyncPill();
+  if (window.X5Reader) window.X5Reader.render();
   setInterval(refreshSyncPill, 20000);
 })();
