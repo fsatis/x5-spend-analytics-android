@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значок: столбики расходов в белом на X5-красном фоне -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="27" android:translateY="27">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,2 L18,2 A2,2 0 0 1 20,4 L20,88 A2,2 0 0 1 18,90 L12,90 A2,2 0 0 1 10,88 L10,4 A2,2 0 0 1 12,2 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M38,30 L44,30 A2,2 0 0 1 46,32 L46,88 A2,2 0 0 1 44,90 L38,90 A2,2 0 0 1 36,88 L36,32 A2,2 0 0 1 38,30 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M64,14 L70,14 A2,2 0 0 1 72,16 L72,88 A2,2 0 0 1 70,90 L64,90 A2,2 0 0 1 62,88 L62,16 A2,2 0 0 1 64,14 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M6,100 L102,100 A3,3 0 0 1 102,106 L6,106 A3,3 0 0 1 6,100 Z" />
+    </group>
+</vector>

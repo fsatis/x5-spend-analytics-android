@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Аналитика X5</string>
+    <string name="login_title">Вход в X5 Клуб</string>
+    <string name="login_hint">1. Нажмите «Войти» на сайте и войдите по номеру телефона.\n2. Когда увидите личный кабинет — нажмите «Готово».\n\n«Готово» можно нажать и позже — вход повторяется в любой момент из приложения (вкладка «Ещё»).</string>
+    <string name="login_done">Готово</string>
+    <string name="sync_channel_name">Синхронизация</string>
+    <string name="sync_notification_title">Обновление истории покупок…</string>
+    <string name="sync_notification_text">данные — только на этом устройстве</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмный/светлый — обрабатывает сам WebView через prefers-color-scheme,
+         нативная тема нужна только как фон под WebView на время загрузки -->
+    <style name="Theme.X5" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/boot_bg</item>
+        <item name="android:statusBarColor">@color/boot_bg</item>
+        <item name="android:navigationBarColor">@color/boot_bg</item>
+    </style>
+
+    <!-- стиль для прозрачного нижнего бара экрана входа -->
+    <style name="Theme.X5.Login" parent="Theme.X5">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
