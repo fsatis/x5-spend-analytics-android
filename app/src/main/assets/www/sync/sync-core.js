@@ -31,6 +31,8 @@ import { sync, check, X5AuthError } from "./ext/logic/sync.js";
   function done(ok, msg, kind) {
     if (nativeSync) X5Sync.done(ok, msg, kind);
     console.log('[sync] done: ' + msg);
+    // ре-рендер «Чеков» после завершения синка, если дашборд в том же контексте
+    if (window.X5Reader && typeof window.X5Reader.render === 'function') window.X5Reader.render();
   }
 
   function log(msg) {
@@ -41,7 +43,8 @@ import { sync, check, X5AuthError } from "./ext/logic/sync.js";
   /* глубина истории: UI «Ещё → Глубина истории» (12/24/36/60) не подключён к
      нативному интерфейсу X5Sync — пока он не передаёт месяцы, держим 12;
      window.__x5SyncMonths перекрывает, если кто-то выставит до запуска. */
-  var months = (typeof window.__x5SyncMonths === 'number') ? window.__x5SyncMonths : 12;
+  var months = (typeof window.__x5SyncMonths === 'number') ? window.__x5SyncMonths : (parseInt(localStorage.getItem('x5-sync-months') || '', 10) || 12);
+  if (nativeSync && typeof X5Sync.setMonths === 'function') X5Sync.setMonths(months);
 
   async function runSync() {
     log('старт синка, fetch-мост: ' + (window.X5 && window.X5.native ? 'нативный (OkHttp)' : 'браузерный') + ', глубина ' + months + ' мес');

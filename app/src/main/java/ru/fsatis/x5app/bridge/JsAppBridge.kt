@@ -6,7 +6,9 @@ import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebStorage
 import android.widget.Toast
+import android.content.Intent
 import ru.fsatis.x5app.MainActivity
+import ru.fsatis.x5app.LoginActivity
 import ru.fsatis.x5app.Web
 import ru.fsatis.x5app.sync.SyncScheduler
 import ru.fsatis.x5app.sync.SyncState
@@ -27,6 +29,18 @@ class JsAppBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun openLogin() {
         main.post { activity.startLogin() }
+    }
+
+    /** Полный выход: флаг входа + куки x5club.ru (SessionStore.clear), затем экран входа. */
+    @JavascriptInterface
+    fun logout() {
+        main.post {
+            SessionStore.clear(activity.applicationContext)
+            val intent = Intent(activity, LoginActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            activity.startActivity(intent)
+            activity.finish()
+        }
     }
 
     @JavascriptInterface

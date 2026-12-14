@@ -76,6 +76,21 @@
   }
   document.querySelectorAll('.seg, .seg2').forEach(function (s) { bindSeg(s); });
 
+  /* ---------- глубина истории (12/24/36/60) — выбор уходит в синк ---------- */
+  try {
+    var savedMonths = parseInt(localStorage.getItem('x5-sync-months'), 10);
+    if (!isNaN(savedMonths) && savedMonths >= 12 && savedMonths <= 60) window.__x5SyncMonths = savedMonths;
+  } catch (e) {}
+  document.getElementById('depthSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('b');
+    if (!b) return;
+    var n = parseInt(b.textContent.replace(/\D+/g, ''), 10);
+    if (!isNaN(n) && n >= 12 && n <= 60) {
+      window.__x5SyncMonths = n;
+      try { localStorage.setItem('x5-sync-months', String(n)); } catch (e) {}
+    }
+  });
+
   document.querySelectorAll('.ck[data-toggle], .ck#ckAll').forEach(function (ck) {
     ck.addEventListener('click', function () { ck.classList.toggle('on'); });
   });
@@ -126,6 +141,14 @@
     var text = document.getElementById('syncPillText');
     var dot = pill.querySelector('.dot');
     var st = window.X5.syncState();
+    var statusNow = st ? st.status : 'none';
+    // ре-рендер «Чеков» при переходе синка в конечное состояние (после «Обновить сейчас»
+    // список строится из IndexedDB, а не ждёт перезагрузки/__onResume);
+    // в headless-контексте синка window.X5Reader нет — guard.
+    if (statusNow !== 'running' && statusNow !== lastSyncStatus) {
+      if (window.X5Reader && typeof window.X5Reader.render === 'function') window.X5Reader.render();
+    }
+    lastSyncStatus = statusNow;
     if (!st) { text.textContent = 'демо-режим'; dot.className = 'dot'; return; }
     if (st.status === 'running') {
       text.textContent = 'синк: ' + (st.message || 'идёт') +
@@ -162,6 +185,10 @@
   document.getElementById('btnSync').addEventListener('click', function () {
     if (window.X5App) window.X5App.syncNow();
     else console.log('[demo] syncNow');
+  });
+
+  document.getElementById('btnLogout').addEventListener('click', function () {
+    if (window.X5App && window.X5App.logout) window.X5App.logout();
   });
 
   document.getElementById('btnLogin').addEventListener('click', function () {
@@ -214,6 +241,7 @@
   if (!window.X5.native) document.getElementById('demoBadge').hidden = false;
 
   /* ---------- lifecycle ---------- */
+  var lastSyncStatus = null;
   window.__onResume = function () {
     checkOnboarding();
     refreshLoginState();
