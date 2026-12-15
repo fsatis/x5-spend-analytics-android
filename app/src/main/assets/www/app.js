@@ -155,7 +155,7 @@
       }
     }
     lastSyncStatus = statusNow;
-    if (!st) { text.textContent = 'демо-режим'; dot.className = 'dot'; return; }
+    if (!st) { text.textContent = 'без нативного синка'; dot.className = 'dot'; return; }
     if (st.status === 'running') {
       text.textContent = 'синк: ' + (st.message || 'идёт') +
         (st.monthsTotal ? ' (' + st.monthsDone + '/' + st.monthsTotal + ')' : '');
