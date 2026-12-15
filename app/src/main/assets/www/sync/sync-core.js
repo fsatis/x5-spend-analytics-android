@@ -84,7 +84,7 @@ import { sync, check, X5AuthError } from "../ext/logic/sync.js";
     }
   }
 
-  window.__x5driver = { sync: runSync, check: runCheck };
+  window.__x5driver = { sync: runSync, check: runCheck, done: done };
 
   runSync().catch(function (e) {
     done(false, 'необработанная ошибка синка: ' + (e && e.message));

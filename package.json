@@ -1,1 +1,1 @@
-{"name": "x5-android", "type": "module"}
+{"name":"x5-android","type":"module","devDependencies":{"@playwright/test":"^1.66.0"}}

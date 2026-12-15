@@ -14,10 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node (JS checks + pure-function unit tests)
+      - name: Set up Node (JS checks + pure-function unit tests + UI harness)
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Install JS test deps + Playwright chromium (слой 2: headless-харнесс веб-слоя)
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
 
       - name: Set up JDK 21 (temurin)
         uses: actions/setup-java@v4
@@ -43,7 +48,11 @@ jobs:
           node --check app/src/main/assets/www/ext/logic/store.js
           node --check app/src/main/assets/www/ext/logic/normalize.js
           node --check app/src/main/assets/www/ext/logic/sync.js
+          node --check app/src/test/browser/run-ui.mjs
           node --test app/src/test/js/*.mjs
+
+      - name: UI harness (слой 2: index.html/app.js/app-reader.js + sync-core.js headless guard, chromium)
+        run: node app/src/test/browser/run-ui.mjs
 
       - name: Lint + build debug APK
         run: chmod +x gradlew && ./gradlew lintDebug assembleDebug --console=plain
