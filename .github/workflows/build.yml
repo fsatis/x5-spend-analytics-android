@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install JS test deps + Playwright chromium (слой 2: headless-харнесс веб-слоя)
+      - name: Install JS test deps + Playwright chromium (слой 2 — headless-харнесс веб-слоя)
         run: |
           npm ci
           npx playwright install --with-deps chromium
@@ -51,7 +51,7 @@ jobs:
           node --check app/src/test/browser/run-ui.mjs
           node --test app/src/test/js/*.mjs
 
-      - name: UI harness (слой 2: index.html/app.js/app-reader.js + sync-core.js headless guard, chromium)
+      - name: UI harness (слой 2 — index.html/app.js/app-reader.js + sync-core.js headless guard, chromium)
         run: node app/src/test/browser/run-ui.mjs
 
       - name: Lint + build debug APK
