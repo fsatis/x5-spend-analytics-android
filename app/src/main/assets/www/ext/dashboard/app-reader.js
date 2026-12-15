@@ -58,19 +58,7 @@ async function loadAll() {
 var recsAll = null;
 var pageNow = 1;
 
-function demoRecs() {
-  return [
-    { id: 'demo-1', receiptDate: '2026-12-10', receiptTime: '18:42', total: 643.10, brand: 'Пятёрочка', place: 'Ленинский, 87',
-      items: [
-        { name: 'Кофе Jacobs Monarch 190 г', category: 'Чай, кофе, какао', qty: 1, unit: '', unitPrice: 519.00 },
-        { name: 'Молоко 3,2 % 0,9 л', qty: 2, unitPrice: 211.80 },
-        { name: 'Хлеб «Бородинский» 400 г', qty: 1, unitPrice: 49.90 },
-        { lineNo: 4 }
-      ], pointsPaid: 3.5 },
-    { id: 'demo-2', receiptDate: '2026-12-08', receiptTime: '12:31', total: 412.00, brand: 'Пятёрочка', place: 'Ленина, 5', items: [] },
-    { id: 'demo-3', receiptDate: '2026-12-05', receiptTime: '19:04', total: 1784.50, brand: 'Перекрёсток', place: 'Мира, 21', items: [] }
-  ];
-}
+
 
 function buildRec(rec) {
   var itemsHtml = '';
@@ -128,26 +116,20 @@ function pageNav(totalPages) {
   nav.innerHTML = html;
 }
 
-function renderDemo() {
-  var recs = document.getElementById('recs');
-  if (!recs) return;
-  recs.innerHTML = '';
-  var demo = demoRecs();
-  for (var i = 0; i < demo.length; i++) recs.innerHTML += buildRec(demo[i]);
-  var countEl = document.getElementById('recsCount');
-  if (countEl) countEl.textContent = 'демо · реестр';
-  var nav = document.getElementById('recsNav');
-  if (nav) nav.hidden = true;
-}
-
 async function render(page) {
   var recs = document.getElementById('recs');
   var countEl = document.getElementById('recsCount');
   if (!recs) return;
   pageNow = page || 1;
-  var recs = null;
   try { recsAll = await loadAll(); } catch (e) { recsAll = []; }
-  if (!recsAll || recsAll.length === 0) { renderDemo(); return; }
+  if (!recsAll || recsAll.length === 0) {
+    // пустое хранилище — честное состояние, а не демо-накладка (слово владельца 15.12)
+    recs.innerHTML = '<div style="padding:18px 12px;color:var(--dim);font-size:13px;text-align:center">Чеков пока нет — войдите в X5 Клуб и нажмите «Ещё → Обновить сейчас», чтобы загрузить историю покупок.</div>';
+    if (countEl) countEl.textContent = '0 чеков · реестр';
+    var nav = document.getElementById('recsNav');
+    if (nav) nav.hidden = true;
+    return;
+  }
   var totalPages = Math.max(1, Math.ceil(recsAll.length / PAGE_SIZE));
   if (pageNow > totalPages) pageNow = 1;
   var start = (pageNow - 1) * PAGE_SIZE;

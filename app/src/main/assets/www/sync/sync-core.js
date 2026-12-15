@@ -33,6 +33,10 @@ import { sync, check, X5AuthError } from "../ext/logic/sync.js";
     console.log('[sync] done: ' + msg);
     // ре-рендер «Чеков» после завершения синка, если дашборд в том же контексте
     if (window.X5Reader && typeof window.X5Reader.render === 'function') window.X5Reader.render();
+    // чёткое уведомление о завершении в момент самого завершения (headless-контекст без моста — guard)
+    if (typeof window.X5App !== 'undefined' && typeof window.X5App.toast === 'function') {
+      window.X5App.toast((ok ? 'Синхронизация завершена' : 'Синхронизация не удалась') + ': ' + msg + (ok ? ' · данные в «Чеках»' : ''));
+    }
   }
 
   function log(msg) {

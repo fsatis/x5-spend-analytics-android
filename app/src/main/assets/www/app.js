@@ -4,8 +4,9 @@
  * системная кнопка «Назад» закрывает сначала их (MainActivity → webView.goBack).
  * Переключение вкладок — replaceState, чтобы не засорять историю.
  *
- * КОНТРАКТ ДАННЫХ: сейчас все цифры на экранах — демонстрационные, из макета.
- * Как подключить реальные данные — см. ext/README.md (рендер из IndexedDB).
+ * Данные на экранах — реальные чеки пользователя из IndexedDB (x5spend): их кладёт синк
+ * (ext/logic/sync.js через sync-core.js) и рендерит ext/dashboard/app-reader.js.
+ * Демо-данных больше нет: пустое хранилище — честное «Чеков пока нет», а не демо-накладка.
  */
 (function () {
   'use strict';
@@ -147,6 +148,11 @@
     // в headless-контексте синка window.X5Reader нет — guard.
     if (statusNow !== 'running' && statusNow !== lastSyncStatus) {
       if (window.X5Reader && typeof window.X5Reader.render === 'function') window.X5Reader.render();
+      if (lastSyncStatus === 'running' && typeof window.X5App !== 'undefined' && typeof window.X5App.toast === 'function') {
+        var t = st.status === 'ok' ? 'Синхронизация завершена' : 'Синхронизация не удалась';
+        var m = st.message ? ' — ' + st.message : '';
+        window.X5App.toast(t + m + (st.status === 'ok' ? ' · данные в «Чеках»' : ''));
+      }
     }
     lastSyncStatus = statusNow;
     if (!st) { text.textContent = 'демо-режим'; dot.className = 'dot'; return; }
@@ -167,10 +173,13 @@
 
     var info = document.getElementById('syncInfo');
     var msg = st.message ? ' · ' + st.message : '';
-    info.innerHTML = (st.status === 'running'
-      ? 'Синхронизация идёт' + (st.monthsTotal ? ': месяц ' + st.monthsDone + ' из ' + st.monthsTotal : '')
-      : 'Последний синк: ' + fmtAgo(st.lastRun)) + msg +
-      '<br><span style="color:var(--mut);font-size:11.5px">фоновый режим — каждые ' + (st.nextPeriodicHours != null ? st.nextPeriodicHours : 6) + ' часов (WorkManager)</span>';
+    var neverRan = !st || (!st.lastRun && st.status !== 'running');
+    info.innerHTML = (neverRan
+      ? 'Синхронизация ещё не выполнялась — данные не загружены'
+      : st.status === 'running'
+        ? 'Синхронизация идёт' + (st.monthsTotal ? ': месяц ' + st.monthsDone + ' из ' + st.monthsTotal : '')
+        : 'Последний синк: ' + fmtAgo(st.lastRun)) + msg +
+      '<br><span style="color:var(--mut);font-size:11.5px">' + (neverRan ? '«Ещё → Обновить сейчас» заберёт историю покупок с x5club.ru · ' : '') + 'фоновый режим — каждые ' + (st && st.nextPeriodicHours != null ? st.nextPeriodicHours : 6) + ' часов (WorkManager)</span>';
   }
 
   function refreshLoginState() {
