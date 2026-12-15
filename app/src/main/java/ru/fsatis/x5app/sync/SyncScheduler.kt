@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 object SyncScheduler {
 
-    const val PERIODIC_HOURS = 6
+    const val PERIODIC_HOURS = 6L
 
     private const val PERIODIC_TAG = "x5-sync-periodic"
     private const val ONESHOT_TAG = "x5-sync-now"

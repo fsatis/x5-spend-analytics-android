@@ -22,6 +22,7 @@ import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import ru.fsatis.x5app.bridge.JsAppBridge
 import ru.fsatis.x5app.bridge.JsFetchBridge
