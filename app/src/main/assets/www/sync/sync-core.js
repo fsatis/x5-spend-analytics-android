@@ -16,7 +16,7 @@
  *   X5Sync.done(ok, message, kind?)         — завершение (обязательно!)
  *   X5Sync.log(msg)                      — лог в logcat (тег SyncEngine)
  */
-import { sync, check, X5AuthError } from "./ext/logic/sync.js";
+import { sync, check, X5AuthError } from "../ext/logic/sync.js";
 
 (function () {
   'use strict';

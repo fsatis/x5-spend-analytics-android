@@ -62,7 +62,15 @@ class LoginActivity : ComponentActivity() {
             ): Boolean {
                 // Вход и вся навигация — только внутри x5club.ru / цикла входа X5 (id.x5.ru).
                 // Точное имя или суффикс через точку: endsWith пропускал бы phish-x5club.ru / notx5.ru.
-                if (request.url.scheme !in listOf("http", "https")) return true
+                val scheme = request.url.scheme
+                if (scheme != "http" && scheme != "https") {
+                    // «Позвонить» на странице входа X5ID (tel:), «Войти через SMS» (sms:),
+                    // mailto: — открыть системным приложением, а не гасить переход.
+                    if (scheme == "tel" || scheme == "sms" || scheme == "mailto" || scheme == "telprompt") {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                    }
+                    return true
+                }
                 val host = request.url.host ?: return true
                 if (host == "x5club.ru" || host.endsWith(".x5club.ru")) return false
                 if (host == "x5.ru" || host.endsWith(".x5.ru")) return false
