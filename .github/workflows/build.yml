@@ -24,6 +24,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
       - name: Install Android SDK (cmdline-tools 11076708, build-tools 34.0.0, platform android-35)
         run: |
