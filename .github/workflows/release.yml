@@ -3,10 +3,6 @@ name: Release APK
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   release:
@@ -23,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Node (JS checks)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install Android SDK (cmdline-tools 11076708, build-tools 34.0.0, platform android-35)
         run: |
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
@@ -32,20 +33,28 @@ jobs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-35"
 
-      - name: Build debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
+      - name: Write release body (tag name is live, no stale marketing copy)
+        run: |
+          TAG="${GITHUB_REF_NAME:-v0.0.0}"
+          sed -i "1s|^# .*|# X5 Spend Analytics · Android · $TAG|" docs/RELEASE_BODY.md
+          head -3 docs/RELEASE_BODY.md
 
-      - name: Create GitHub Release and attach APK
+      - name: JS syntax + unit tests (pure functions + fetch paths)
+        run: |
+          node --check app/src/main/assets/www/ext/dashboard/app-reader.js
+          node --check app/src/main/assets/www/app.js
+          node --check app/src/main/assets/www/sync/sync-core.js
+          node --check app/src/main/assets/www/ext/logic/store.js
+          node --check app/src/main/assets/www/ext/logic/normalize.js
+          node --check app/src/main/assets/www/ext/logic/sync.js
+          node --test app/src/test/js/*.mjs
+
+      - name: Build debug APK (lint + assemble)
+        run: chmod +x gradlew && ./gradlew lintDebug assembleDebug --console=plain
+
+      - name: Upload APK to the tag release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: X5 Spend Analytics ${{ github.ref_name }}
-          body: |
-            Загрузка чеков в дашборд: реальный драйвер синка из рабочего расширения.
-            - POST x5club.ru/lk/history.data: месяцы/страницы, turbo-stream decode, лимит 429 (пауза), мёртвая сессия 202+redirect проверяется СЫРЫМ текстом до decode (спинер после «Войти» больше не гоняет месяцы впустую)
-            - 401/403 — куки отвергнуты, с текстом в статус синка
-            - IndexedDB x5spend v2: receipts (keyPath id) + items (index receipt) + meta (keyPath k) — один origin у синка и дашборда
-            - экран «Чеки» рендерится из IndexedDB (ext/dashboard/app-reader.js), а не демо-разметкой; счётчик в шапке экрана; CSV-выгрузка работает с реальными строками
-            - правило входа *.x5.ru (id.x5.ru не режется в середине OAuth) и жизненный цикл headless WebView на main looper — перенесены ранее и в этой сборке
-            APK собирается в этом же прогоне (assembleDebug) и прикрепляется к релизу.
+          body_path: docs/RELEASE_BODY.md
           files: app/build/outputs/apk/debug/app-debug.apk

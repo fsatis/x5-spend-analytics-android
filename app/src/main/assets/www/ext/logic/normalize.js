@@ -55,7 +55,7 @@ function toNum(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-function msk(dtStr) {
+export function msk(dtStr) {
   // ISO-строка X5 -> [дата YYYY-MM-DD, время HH:MM] по Москве
   const s = (dtStr || "").trim();
   if (!s) return [null, null];

@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Node (JS checks + pure-function unit tests)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Set up JDK 21 (temurin)
         uses: actions/setup-java@v4
         with:
@@ -29,8 +34,18 @@ jobs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-35"
 
-      - name: Build debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
+      - name: JS syntax + unit tests (pure functions + fetch paths; node --check, node --test)
+        run: |
+          node --check app/src/main/assets/www/ext/dashboard/app-reader.js
+          node --check app/src/main/assets/www/app.js
+          node --check app/src/main/assets/www/sync/sync-core.js
+          node --check app/src/main/assets/www/ext/logic/store.js
+          node --check app/src/main/assets/www/ext/logic/normalize.js
+          node --check app/src/main/assets/www/ext/logic/sync.js
+          node --test app/src/test/js/*.mjs
+
+      - name: Lint + build debug APK
+        run: chmod +x gradlew && ./gradlew lintDebug assembleDebug --console=plain
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

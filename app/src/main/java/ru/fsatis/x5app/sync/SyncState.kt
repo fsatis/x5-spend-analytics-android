@@ -81,6 +81,6 @@ object SyncState {
         .put("message", current().message)
         .put("monthsDone", current().monthsDone)
         .put("monthsTotal", current().monthsTotal)
-        .put("nextPeriodicHours", 6)
+        .put("nextPeriodicHours", SyncScheduler.PERIODIC_HOURS)
         .toString()
 }

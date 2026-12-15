@@ -14,12 +14,14 @@ import java.util.concurrent.TimeUnit
 
 object SyncScheduler {
 
+    const val PERIODIC_HOURS = 6
+
     private const val PERIODIC_TAG = "x5-sync-periodic"
     private const val ONESHOT_TAG = "x5-sync-now"
 
     /** Фоновый синк каждые 6 часов: сеть есть, батарея не разряжена. */
     fun ensurePeriodic(context: Context) {
-        val req = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
+        val req = PeriodicWorkRequestBuilder<SyncWorker>(PERIODIC_HOURS, TimeUnit.HOURS)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)

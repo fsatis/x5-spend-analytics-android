@@ -170,7 +170,7 @@
     info.innerHTML = (st.status === 'running'
       ? 'Синхронизация идёт' + (st.monthsTotal ? ': месяц ' + st.monthsDone + ' из ' + st.monthsTotal : '')
       : 'Последний синк: ' + fmtAgo(st.lastRun)) + msg +
-      '<br><span style="color:var(--mut);font-size:11.5px">фоновый режим — каждые 6 часов (WorkManager)</span>';
+      '<br><span style="color:var(--mut);font-size:11.5px">фоновый режим — каждые ' + (st.nextPeriodicHours != null ? st.nextPeriodicHours : 6) + ' часов (WorkManager)</span>';
   }
 
   function refreshLoginState() {
@@ -196,15 +196,8 @@
   });
 
   document.getElementById('btnCsv').addEventListener('click', function () {
-    var rows = [['дата', 'магазин', 'точка', 'позиций', 'сумма']];
-    document.querySelectorAll('#recs .rec').forEach(function (rec) {
-      var dt = rec.querySelector('.dt').textContent;
-      var sum = rec.querySelector('.sum').textContent;
-      var tags = rec.querySelectorAll('.tag');
-      var place = tags.length ? tags[0].textContent : '';
-      rows.push([dt, rec.querySelector('.r2 span').textContent, place, tags.length, sum]);
-    });
-    var csv = '\ufeff' + rows.map(function (r) { return r.join(';'); }).join('\n');
+    var csv = (window.X5Reader && typeof window.X5Reader.exportCsv === 'function') ? window.X5Reader.exportCsv() : null;
+    if (!csv) { console.log('[demo] CSV: пусто — хранилище не открыто'); return; }
     if (window.X5App) window.X5App.exportCsv('x5-receipts.csv', csv);
     else console.log('[demo] CSV:\n' + csv);
   });
@@ -253,5 +246,6 @@
   refreshLoginState();
   refreshSyncPill();
   if (window.X5Reader) window.X5Reader.render();
-  setInterval(refreshSyncPill, 20000);
+  window.__x5RefreshSync = function () { refreshSyncPill(); };
+  setInterval(refreshSyncPill, 60000);
 })();

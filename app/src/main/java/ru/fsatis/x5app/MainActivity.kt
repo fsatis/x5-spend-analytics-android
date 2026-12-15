@@ -14,11 +14,18 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import ru.fsatis.x5app.bridge.JsAppBridge
 import ru.fsatis.x5app.bridge.JsFetchBridge
+import ru.fsatis.x5app.sync.SyncState
 
 /**
  * Дашборд. WebView грузит index.html из assets через WebViewAssetLoader
@@ -28,25 +35,49 @@ import ru.fsatis.x5app.bridge.JsFetchBridge
  * Плюсы схемы: страница из assets при обычном fetch на x5club.ru упёрлась бы в CORS
  * (другой origin), поэтому запросы к API перехватывает шим window.fetch (assets/www/bridge.js)
  * и отдаёт их нативному X5Fetch-мосту (OkHttp с куками из CookieManager).
+ *
+ * Push состояния синка: MainActivity собирает SyncState.flow и при изменении статуса
+ * зовёт window.__x5RefreshSync в JS (ре-рендер «Чеков» после синка и свежая плашка
+ * без опроса каждые 20 с — фаза 2 ревью 14.12). Медленный тик 60 с в app.js остаётся
+ * только для старения текста «N мин назад».
  */
 class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        private const val PENDING_CSV_FILE = "pending-csv.json"
     }
 
     private lateinit var webView: WebView
+    private lateinit var loginLauncher: ActivityResultLauncher<Intent>
     private var pendingCsv: Pair<String, String>? = null
+    private val syncPushScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var lastPushedSyncStatus: String? = null
 
     private val csvLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-            val csv = pendingCsv
+            var csv = pendingCsv
+            if (csv == null) {
+                // Процесс мог умереть между выбором «Выгрузка CSV» и ответом SAF:
+                // содержимое переживает смерть в cache dir, а не в памяти поля.
+                val f = cacheDir.resolve(PENDING_CSV_FILE)
+                if (f.exists()) {
+                    try {
+                        val stored = f.readText(Charsets.UTF_8)
+                        val m = Regex(""""name"\s*:\s*"(.*)"\s*,\s*"content"\s*:\s*"(.*)"""", RegexOption.DOT_MATCHES_ALL)
+                            .find(stored)
+                        if (m != null) csv = m.groupValues[1] to m.groupValues[2]
+                    } catch (_: Exception) {}
+                    f.delete()
+                }
+            }
             if (uri != null && csv != null) {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(csv.second.toByteArray(Charsets.UTF_8))
                 }
             }
             pendingCsv = null
+            cacheDir.resolve(PENDING_CSV_FILE).delete()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +88,12 @@ class MainActivity : ComponentActivity() {
         setContentView(webView)
         configureWebView()
 
+        // Вход через registerForActivityResult: без startActivityForResult/1001, вызов живой
+        // и после смерти процесса (контракт пере-регистрируется в onCreate каждого создания).
+        loginLauncher = registerForActivityResult(StartActivityForResult()) {
+            webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
+        }
+
         // Нажатие «Назад»: под-экраны (Наблюдения, шторка фильтров) в JS сделаны через
         // history.pushState — сначала уходим туда, потом выходим из приложения.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -64,6 +101,17 @@ class MainActivity : ComponentActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
+
+        // Push изменения статуса синка в дашборд (см. комментарий над классом).
+        webView.addJavascriptInterface(JsAppBridge(this), "X5App")
+        syncPushScope.launch {
+            SyncState.flow.collect { info ->
+                if (info.status != lastPushedSyncStatus) {
+                    lastPushedSyncStatus = info.status
+                    webView.evaluateJavascript("window.__x5RefreshSync && window.__x5RefreshSync()", null)
+                }
+            }
+        }
 
         askNotificationPermissionIfNeeded()
         webView.loadUrl(Web.HOME)
@@ -122,7 +170,6 @@ class MainActivity : ComponentActivity() {
         }
 
         webView.addJavascriptInterface(JsFetchBridge(), "X5Fetch")
-        webView.addJavascriptInterface(JsAppBridge(this), "X5App")
     }
 
     private fun askNotificationPermissionIfNeeded() {
@@ -136,12 +183,16 @@ class MainActivity : ComponentActivity() {
 
     /** Вызывается из JsAppBridge (кнопка «Войти» в onboarding). */
     fun startLogin() {
-        startActivityForResult(Intent(this, LoginActivity::class.java), 1001)
+        loginLauncher.launch(Intent(this, LoginActivity::class.java))
     }
 
     /** Вызывается из JsAppBridge («Выгрузка CSV»). */
     fun exportCsv(fileName: String, content: String) {
         pendingCsv = fileName to content
+        cacheDir.resolve(PENDING_CSV_FILE).writeText(
+            """{"name":"${fileName.replace("\"", "\\\"")}","content":"${content.replace("\"", "\\\"")}"}""",
+            Charsets.UTF_8
+        )
         csvLauncher.launch(fileName)
     }
 
@@ -156,15 +207,8 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 1001) {
-            // Вернулись с экрана входа — дашборд сам опросит hasSession() через __onResume.
-            webView.evaluateJavascript("window.__onResume && window.__onResume()", null)
-        }
-    }
-
     override fun onDestroy() {
+        syncPushScope.cancel()
         CookieManager.getInstance().flush()
         webView.destroy()
         super.onDestroy()
