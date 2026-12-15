@@ -193,7 +193,7 @@
   /* ---------- кнопки экрана «Ещё» ---------- */
   document.getElementById('btnSync').addEventListener('click', function () {
     if (window.X5App) window.X5App.syncNow();
-    else console.log('[demo] syncNow');
+    else console.log('[браузер] syncNow');
   });
 
   document.getElementById('btnLogout').addEventListener('click', function () {
@@ -206,9 +206,9 @@
 
   document.getElementById('btnCsv').addEventListener('click', function () {
     var csv = (window.X5Reader && typeof window.X5Reader.exportCsv === 'function') ? window.X5Reader.exportCsv() : null;
-    if (!csv) { console.log('[demo] CSV: пусто — хранилище не открыто'); return; }
+    if (!csv) { console.log('[браузер] CSV: пусто — хранилище не открыто'); return; }
     if (window.X5App) window.X5App.exportCsv('x5-receipts.csv', csv);
-    else console.log('[demo] CSV:\n' + csv);
+    else console.log('[браузер] CSV:\n' + csv);
   });
 
   document.getElementById('btnErase').addEventListener('click', function () {
