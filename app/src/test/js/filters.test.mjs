@@ -90,4 +90,17 @@ describe("filters.js — единое состояние фильтров даш
     F.apply({ days: "all" });
     assert.equal(F.minDate(), null);
   });
+
+  it("activeChips: месяц «2026-07» подписывается «июль», а не «авг» (MONTHS_RU без сдвига)", () => {
+    F.apply({ month: "2026-07", days: "all" });
+    const chips = F.activeChips();
+    assert.equal(chips.length, 1);
+    assert.equal(chips[0].k, "month");
+    assert.ok(chips[0].t.includes("июл"), "чип месяца должен содержать «июл»: " + chips[0].t);
+    assert.ok(!chips[0].t.includes("авг"), "чип июля не должен показывать «авг»: " + chips[0].t);
+    F.apply({ month: "2026-12" });
+    assert.ok(F.activeChips()[0].t.includes("дек"), "декабрь: " + F.activeChips()[0].t);
+    F.apply({ month: "2026-01" });
+    assert.ok(F.activeChips()[0].t.includes("янв"), "январь: " + F.activeChips()[0].t);
+  });
 });

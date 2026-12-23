@@ -25,6 +25,7 @@
 const state = { q: '', days: 90, month: 'all', pt: 'all', cat: 'all' };
 
 const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS_RU_FULL = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -112,7 +113,8 @@ function activeChips() {
   var out = [];
   if (state.month !== 'all') {
     var p = state.month.split('-');
-    out.push({ k: 'month', t: +p[1] + ' ' + MONTHS_RU[+p[1] - 1] + ' ' + p[0] });
+    var mi = +p[1] - 1;
+    out.push({ k: 'month', t: +p[1] + ' ' + (MONTHS_RU[mi] || 'мес.') + ' ' + p[0] });
   }
   if (state.days && state.days !== 'all' && state.month === 'all') out.push({ k: 'days', t: state.days + ' дней' });
   if (state.pt !== 'all') out.push({ k: 'pt', t: state.pt === 'delivery' ? 'Доставка' : 'Магазин' });

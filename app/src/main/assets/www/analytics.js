@@ -581,7 +581,7 @@ function renderAnoms() {
 /* ---------- подписи периода на плашках ---------- */
 function periodLabel() {
   var st = X5Filters.state;
-  if (st.month !== 'all') { var p = st.month.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
+  if (st.month !== 'all') { var p = st.month.split('-'); var mi = +p[1] - 1; return (MONTHS[mi] || 'мес.') + ' ' + p[0]; }
   if (st.days === 'all' || !st.days) return 'всё время';
   return st.days + ' дней';
 }
