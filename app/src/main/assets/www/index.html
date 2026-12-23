@@ -15,40 +15,20 @@
   <div class="ahead">
     <div>
       <div class="t">Аналитика покупок <span>X5</span><span class="demo-badge" id="demoBadge" hidden>без натива</span></div>
-      <div class="s" id="ov-sub">декабрь 2026 · 1 284 чека · 26 мес.</div>
+      <div class="s" id="ov-sub">загрузка данных…</div>
     </div>
-    <div class="pill" id="syncPill"><span class="dot ok"></span><span id="syncPillText">синк 2 ч назад</span></div>
+    <div class="pill" id="syncPill"><span class="dot ok"></span><span id="syncPillText">синк — ожидание</span></div>
   </div>
-  <div class="kpis">
-    <div class="kpi on"><div class="l">Расходы · 30 дней</div><div class="v">18 420 ₽</div><div class="n">34 чека · 540 ₽ средний</div></div>
-    <div class="kpi"><div class="l">Средний чек</div><div class="v">540,66 ₽</div><div class="n"><span class="up">+4,2 %</span> к прошлому мес.</div></div>
-    <div class="kpi"><div class="l">Сэкономлено</div><div class="v">1 840 ₽</div><div class="n">промо-скидки за 30 дней</div></div>
-    <div class="kpi"><div class="l">Индекс корзины</div><div class="v">+7,2 %</div><div class="n">Ласпейрес · за 90 дней</div></div>
-  </div>
+  <div class="kpis" id="ov-kpis"></div>
   <div class="card gap">
     <h2>Расходы по месяцам</h2>
-    <div class="hint">₽ за месяц · свайп для истории целиком</div>
-    <svg viewBox="0 0 330 128" style="width:100%">
-      <line x1="0" y1="108" x2="330" y2="108" stroke="var(--line)" stroke-width="1"/>
-      <g font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--dim)" text-anchor="middle">
-        <rect x="10" y="62" width="28" height="46" rx="5" fill="var(--acc)" opacity=".33"/><text x="24" y="122">июл</text>
-        <rect x="60" y="53" width="28" height="55" rx="5" fill="var(--acc)" opacity=".33"/><text x="74" y="122">авг</text>
-        <rect x="110" y="69" width="28" height="39" rx="5" fill="var(--acc)" opacity=".33"/><text x="124" y="122">сен</text>
-        <rect x="160" y="48" width="28" height="60" rx="5" fill="var(--acc)" opacity=".33"/><text x="174" y="122">окт</text>
-        <rect x="210" y="43" width="28" height="65" rx="5" fill="var(--acc)" opacity=".33"/><text x="224" y="122">ноя</text>
-        <rect x="260" y="37" width="28" height="71" rx="5" fill="var(--acc)"/><text x="274" y="122">дек</text>
-        <text x="274" y="30" fill="var(--acc)" font-weight="700">18,4т</text>
-      </g>
-    </svg>
+    <div class="hint">₽ за месяц · тап по столбцу — детали</div>
+    <div id="ov-month"></div>
   </div>
   <div class="card">
     <h2>Категории расходов</h2>
-    <div class="hint">доля за 30 дней · тап — фильтр</div>
-    <div class="hb">
-      <div class="hbrow"><div class="t"><span>Овощи-фрукты</span><b>4 050 ₽ · 22 %</b></div><div class="hbar"><i style="width:100%;background:var(--acc)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Молочное</span><b>3 320 ₽ · 18 %</b></div><div class="hbar"><i style="width:82%;background:var(--acc2)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Мясо и рыба</span><b>2 950 ₽ · 16 %</b></div><div class="hbar"><i style="width:73%;background:var(--ok)"></i></div></div>
-    </div>
+    <div class="hint">доля за период · тап по категории — фильтр</div>
+    <div class="hb" id="ov-cats"></div>
     <div class="sub-link" data-nav="insights">все наблюдения →</div>
   </div>
 </section>
@@ -57,65 +37,23 @@
 <section class="scr" id="scr-spend">
   <div class="ahead">
     <div><div class="t">Расходы</div><div class="s">структура и точки покупок</div></div>
-    <div class="pill">▾ 90 дней</div>
+    <div class="pill" id="sp-pill">▾ 90 дней</div>
   </div>
-  <div class="seg"><b>30 дней</b><b class="on">90 дней</b><b>365 дней</b><b>Всё</b></div>
+  <div class="seg" data-seg="days"><b data-days="30">30 дней</b><b data-days="90" class="on">90 дней</b><b data-days="365">365 дней</b><b data-days="all">Всё</b></div>
   <div class="card gap">
     <h2>Категории расходов</h2>
     <div class="hint">доля в структуре · тап — фильтр по категории</div>
-    <div style="display:flex;gap:14px;align-items:center">
-      <svg viewBox="0 0 120 120" style="width:112px;flex:none">
-        <g fill="none" stroke-width="16">
-          <circle cx="60" cy="60" r="46" stroke="var(--acc)" stroke-dasharray="64 289" transform="rotate(-90 60 60)"/>
-          <circle cx="60" cy="60" r="46" stroke="var(--acc2)" stroke-dasharray="52 289" stroke-dashoffset="-64" transform="rotate(-90 60 60)"/>
-          <circle cx="60" cy="60" r="46" stroke="var(--ok)" stroke-dasharray="46 289" stroke-dashoffset="-116" transform="rotate(-90 60 60)"/>
-          <circle cx="60" cy="60" r="46" stroke="var(--warn)" stroke-dasharray="35 289" stroke-dashoffset="-162" transform="rotate(-90 60 60)"/>
-          <circle cx="60" cy="60" r="46" stroke="var(--vio)" stroke-dasharray="29 289" stroke-dashoffset="-197" transform="rotate(-90 60 60)"/>
-          <circle cx="60" cy="60" r="46" stroke="var(--line)" stroke-dasharray="63 289" stroke-dashoffset="-226" transform="rotate(-90 60 60)"/>
-        </g>
-        <text x="60" y="56" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--fg)" font-family="ui-monospace,Menlo,monospace">52 940 ₽</text>
-        <text x="60" y="70" text-anchor="middle" font-size="8" fill="var(--dim)">за 90 дней</text>
-      </svg>
-      <div class="lg">
-        <div class="lgrow on"><span class="sw" style="background:var(--acc)"></span><span class="lgname">Овощи-фрукты</span><span class="lgval">22 %</span></div>
-        <div class="lgrow"><span class="sw" style="background:var(--acc2)"></span><span class="lgname">Молочное</span><span class="lgval">18 %</span></div>
-        <div class="lgrow"><span class="sw" style="background:var(--ok)"></span><span class="lgname">Мясо и рыба</span><span class="lgval">16 %</span></div>
-        <div class="lgrow"><span class="sw" style="background:var(--warn)"></span><span class="lgname">Выпечка</span><span class="lgval">12 %</span></div>
-      </div>
-    </div>
+    <div id="sp-cats" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"></div>
   </div>
   <div class="card gap">
     <h2>Точки покупок</h2>
     <div class="hint">расходы по магазинам и точкам</div>
-    <div class="hb">
-      <div class="hbrow"><div class="t"><span>Пятёрочка · Ленинский, 87</span><b>28 730 ₽</b></div><div class="hbar"><i style="width:100%;background:var(--acc)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Пятёрочка · Ленина, 5</span><b>11 410 ₽</b></div><div class="hbar"><i style="width:40%;background:var(--acc);opacity:.55"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Перекрёсток · Мира, 21</span><b>9 260 ₽</b></div><div class="hbar"><i style="width:32%;background:var(--acc);opacity:.4"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Доставка (Купер)</span><b>3 540 ₽</b></div><div class="hbar"><i style="width:12%;background:var(--vio)"></i></div></div>
-    </div>
+    <div class="hb" id="sp-places"></div>
   </div>
   <div class="card" style="padding:11px 14px 8px">
     <h2>Время покупок</h2>
     <div class="hint">число чеков по часам суток</div>
-    <svg viewBox="0 0 330 92" style="width:86%">
-      <g fill="var(--acc)" opacity=".3">
-        <rect x="2"   y="76" width="18" height="6"  rx="2"/><rect x="28"  y="72" width="18" height="10" rx="2"/>
-        <rect x="54"  y="60" width="18" height="22" rx="2"/><rect x="80"  y="44" width="18" height="38" rx="2"/>
-        <rect x="106" y="30" width="18" height="52" rx="2"/><rect x="132" y="36" width="18" height="46" rx="2"/>
-      </g>
-      <g fill="var(--acc)">
-        <rect x="158" y="14" width="18" height="68" rx="2"/><rect x="184" y="10" width="18" height="72" rx="2"/>
-        <rect x="210" y="34" width="18" height="48" rx="2"/>
-      </g>
-      <g fill="var(--acc)" opacity=".3">
-        <rect x="236" y="42" width="18" height="40" rx="2"/><rect x="262" y="58" width="18" height="24" rx="2"/>
-        <rect x="288" y="68" width="18" height="14" rx="2"/><rect x="314" y="78" width="14" height="4"  rx="2"/>
-      </g>
-      <g font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--dim)" text-anchor="middle">
-        <text x="20" y="90">6</text><text x="75" y="90">9</text><text x="111" y="90">12</text>
-        <text x="167" y="90">18</text><text x="193" y="90">19</text><text x="245" y="90">21</text><text x="308" y="90">23</text>
-      </g>
-    </svg>
+    <div id="sp-hours"></div>
   </div>
 </section>
 
@@ -123,42 +61,25 @@
 <section class="scr" id="scr-prices">
   <div class="ahead">
     <div><div class="t">Цены</div><div class="s">динамика и индекс корзины</div></div>
-    <div class="pill">▾ 90 дней</div>
+    <div class="pill" id="pr-pill">▾ 90 дней</div>
   </div>
   <div class="kpis">
-    <div class="kpi on"><div class="l">Индекс корзины</div><div class="v">+7,2 %</div><div class="n">Ласпейрес · вес — траты первой покупки · 241 товар</div></div>
-    <div class="kpi"><div class="l">Лидеров роста</div><div class="v">31</div><div class="n">подорожание &gt; 15 % · от 3 покупок</div></div>
+    <div class="kpi on" id="pr-kpi-idx"><div class="l">Индекс корзины</div><div class="v">—</div><div class="n">Ласпейрес</div></div>
+    <div class="kpi" id="pr-kpi-lead"><div class="l">Лидеров роста</div><div class="v">—</div><div class="n">подорожание &gt; 2 %</div></div>
   </div>
   <div class="seg2"><b class="on">Лидеры роста</b><b>Лидеры падения</b></div>
   <div class="card gap">
     <h2>Изменение цен по корзине</h2>
     <div class="hint">первая и последняя покупка · акции исключены</div>
-    <div class="hb">
-      <div class="hbrow"><div class="t"><span>Сыр «Российский» · <span class="up" style="font-weight:700">+23 %</span></span><b>389,90 → 479,00 ₽</b></div><div class="hbar"><i style="width:100%;background:var(--bad)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Молоко 3,2 % · <span class="up" style="font-weight:700">+18 %</span></span><b>89,90 → 105,90 ₽</b></div><div class="hbar"><i style="width:78%;background:var(--bad)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Кофе Jacobs 190 г · <span class="up" style="font-weight:700">+15 %</span></span><b>449,00 → 519,00 ₽</b></div><div class="hbar"><i style="width:64%;background:var(--bad)"></i></div></div>
-      <div class="hbrow"><div class="t"><span>Йогурт «Савушкин» · <span class="dn" style="font-weight:700">−24 %</span></span><b>105,00 → 79,90 ₽</b></div><div class="hbar"><i style="width:26%;background:var(--ok)"></i></div></div>
-    </div>
+    <div class="hb" id="pr-table"></div>
   </div>
   <div class="card">
     <h2>Динамика цены товара</h2>
     <div class="hint">цена за единицу по датам покупок</div>
-    <div class="chip on" style="margin-bottom:7px">Кофе Jacobs 190 г ▾</div>
-    <svg viewBox="0 0 330 130" style="width:78%">
-      <g stroke="var(--line2)" stroke-width="1">
-        <line x1="0" y1="105" x2="330" y2="105"/><line x1="0" y1="75" x2="330" y2="75"/><line x1="0" y1="45" x2="330" y2="45"/><line x1="0" y1="15" x2="330" y2="15"/>
-      </g>
-      <path d="M18 62 L70 62 L122 48 L174 48 L226 76 L278 40 L330 26" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>
-      <g fill="var(--acc)"><circle cx="18" cy="62" r="4"/><circle cx="70" cy="62" r="4"/><circle cx="122" cy="48" r="4"/><circle cx="174" cy="48" r="4"/><circle cx="278" cy="40" r="4"/><circle cx="330" cy="26" r="4"/></g>
-      <circle cx="226" cy="76" r="4.5" fill="var(--warn)"/>
-      <circle cx="70" cy="62" r="7" fill="none" stroke="var(--vio)" stroke-width="1.6"/>
-      <g font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--dim)" text-anchor="middle">
-        <text x="18" y="122">июл</text><text x="70" y="122">авг</text><text x="122" y="122">сен</text><text x="174" y="122">окт</text><text x="226" y="122">ноя</text><text x="278" y="122">дек</text>
-        <text x="70" y="36" fill="var(--acc)">449</text><text x="226" y="94" fill="var(--warn)">429 промо</text><text x="330" y="14" fill="var(--acc)" font-weight="700">519</text>
-      </g>
-    </svg>
-    <div class="hint" style="margin:5px 0 0;display:flex;gap:12px;flex-wrap:wrap">
-      <span>● <span style="color:var(--acc)">обычная</span></span><span>● <span style="color:var(--warn)">акция</span></span><span>● <span style="color:var(--vio)">оплачено баллами</span></span>
+    <select id="itemSel" class="chip" style="width:100%;margin-bottom:7px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;-webkit-appearance:none"></select>
+    <div id="pr-chart" style="width:100%"></div>
+    <div class="hint" id="lgPts" style="margin:5px 0 0;display:flex;gap:12px;flex-wrap:wrap">
+      <span>● <span style="color:var(--acc)">обычная</span></span><span>● <span style="color:var(--warn)">акция</span></span><span>● <span style="color:var(--vio)">чек с оплатой баллами</span></span>
     </div>
   </div>
 </section>
@@ -167,15 +88,13 @@
 <section class="scr" id="scr-receipts">
   <div class="ahead">
     <div><div class="t">Чеки</div><div class="s" id="recsCount">Чеки · реестр</div></div>
-    <div class="pill" id="filtersPill" style="background:var(--accent-dim);border-color:var(--accent-line);color:var(--acc)">Фильтры · 3</div>
+    <div class="pill" id="filtersPill" style="background:var(--accent-dim);border-color:var(--accent-line);color:var(--acc)">Фильтры · 0</div>
   </div>
   <div class="srch">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="srchInput" placeholder="Кофе, молоко, Пятёрочка…" enterkeyhint="search">
   </div>
-  <div class="chipr" id="activeChips">
-    <span class="chip on x">90 дней</span><span class="chip on x">Магазин</span><span class="chip on x">Овощи-фрукты</span>
-  </div>
+  <div class="chipr" id="activeChips"></div>
   <div class="recs" id="recs"></div>
 </section>
 
@@ -183,16 +102,9 @@
 <section class="scr" id="scr-insights">
   <div class="ahead">
     <div><div class="t">Наблюдения</div><div class="s">и отклонения · пересчёт при смене периода</div></div>
-    <div class="pill">▾ 90 дней</div>
+    <div class="pill" id="ins-pill">▾ 90 дней</div>
   </div>
-  <div class="anom">
-    <div class="a bad"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9.5 10.5 13.5 14.5 21 6"/><path d="M16 6h5v5"/></svg></div><div><div class="tt">Подорожание: сыр «Российский» +23 %</div><div class="dd"><code>389,90 → 479,00 ₽</code> за месяц, 5 покупок — порог 15 % превышен; СТМ-маркер «К.Ц.» срезан, серия склеена</div></div></div>
-    <div class="a bad"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9.5 8h5M9.5 12h5"/></svg></div><div><div class="tt">Дубль чека: 10 дек, 643,10 ₽</div><div class="dd">два чека в Пятёрочке, Ленинский 87, с интервалом 1 мин — один из них, вероятно, ошибочный возврат</div></div></div>
-    <div class="a"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></div><div><div class="tt">Покупки после 22:00 — 4 чека</div><div class="dd">12 % расходов за 90 дней: при планировании бюджета можно учесть вечерние «незапланированные» заходы</div></div></div>
-    <div class="a ok"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></div><div><div class="tt">Промо: йогурт «Савушкин» 79,90 ₽</div><div class="dd">на 42 % ниже медианы серии (137,00 ₽) — <code>−24 %</code> к первой покупке</div></div></div>
-    <div class="a info"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8L12 3Z"/></svg></div><div><div class="tt">Баллы: +3 400 / −1 150 за период</div><div class="dd">сальдо за 30 дней, ≈225 ₽ эквивалента (баллы X5 ×0,1); это не баланс карты</div></div></div>
-    <div class="a ok"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg></div><div><div class="tt">Сэкономлено на акциях: 4 320 ₽</div><div class="dd">только промо-скидки; оплата баллами в сумму не входит</div></div></div>
-  </div>
+  <div class="anom" id="ins-list"></div>
   <div class="sub-link" data-nav="overview">← назад к обзору</div>
 </section>
 
@@ -217,12 +129,12 @@
     <div class="set">
       <div class="sl">Глубина истории</div>
       <div class="seg" style="margin:4px 0 8px" id="depthSeg"><b class="on">12 мес</b><b>24</b><b>36</b><b>60</b></div>
-      <div class="ckrow"><span class="ck" id="ckAll"></span><span>Вся история — с первой покупки<br><span style="color:var(--mut);font-size:10.5px">находит месяц регистрации</span></span></div>
+      <div class="ckrow"><span class="ck" id="ckAll"></span><span>Вся история — с первой покупки<br><span style="color:var(--mut);font-size:10.5px">находит месяц регистрации и идёт назад до двух пустых месяцев</span></span></div>
     </div>
     <div class="set">
       <div class="sl">Экраны</div>
-      <div class="ckrow"><span class="ck on" data-toggle></span>Тёмная тема — по системе</div>
-      <div class="ckrow"><span class="ck on" data-toggle></span>Помнить последнюю вкладку</div>
+      <div class="ckrow"><span class="ck" data-toggle="theme"></span>Тёмная тема — по системе</div>
+      <div class="ckrow"><span class="ck on" data-toggle="remember"></span>Помнить последнюю вкладку</div>
     </div>
     <div class="set">
       <div class="sl">Данные</div>
@@ -237,8 +149,8 @@
 <nav class="bnav" id="bnav">
   <button class="bn on" data-scr="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Обзор</button>
   <button class="bn" data-scr="spend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l6.8 4.9"/></svg>Расходы</button>
-  <button class="bn" data-scr="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9.5 10.5 13.5 14.5 21 6"/><path d="M16 6h5v5"/></svg>Цены</button>
-  <button class="bn" data-scr="receipts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Чеки</button>
+  <button class="bn" data-scr="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17 9.5 10.5 13.5 14.5 21 6"/><path d="M16 6h5v5"/></svg>Цены</button>
+  <button class="bn" data-scr="receipts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Чеки</button>
   <button class="bn" data-scr="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Ещё</button>
 </nav>
 </div>
@@ -250,19 +162,19 @@
   <h2>Фильтры</h2>
   <div class="fl">Период</div>
   <div class="chipr" data-group="period">
-    <span class="chip">30 дней</span><span class="chip on">90 дней</span><span class="chip">365 дней</span><span class="chip">Месяц</span>
+    <span class="chip" data-days="30">30 дней</span><span class="chip on" data-days="90">90 дней</span><span class="chip" data-days="365">365 дней</span><span class="chip" data-days="all">Всё</span>
   </div>
   <div class="fl">Тип чека</div>
   <div class="chipr" data-group="type">
-    <span class="chip">Все</span><span class="chip on">Магазин</span><span class="chip">Доставка</span>
+    <span class="chip on" data-pt="all">Все</span><span class="chip" data-pt="shop">Магазин</span><span class="chip" data-pt="delivery">Доставка</span>
   </div>
   <div class="fl">Категория</div>
   <div class="chipr" data-group="category">
-    <span class="chip on">Овощи-фрукты</span><span class="chip">Молочное</span><span class="chip">Мясо и рыба</span><span class="chip">Выпечка</span><span class="chip">Напитки</span><span class="chip">Бытовая химия</span>
+    <span class="chip on" data-cat="all">Все</span>
   </div>
   <div class="apply">
     <div class="ghost" id="filterReset">Сбросить</div>
-    <div class="solid" id="filterApply">Показать 96 чеков</div>
+    <div class="solid" id="filterApply">Показать N чеков</div>
   </div>
 </div>
 
@@ -279,6 +191,8 @@
 
 <script src="bridge.js"></script>
 <script type="module" src="ext/dashboard/app-reader.js"></script>
+<script type="module" src="filters.js"></script>
+<script type="module" src="analytics.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

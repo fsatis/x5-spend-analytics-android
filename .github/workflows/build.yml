@@ -44,6 +44,9 @@ jobs:
         run: |
           node --check app/src/main/assets/www/ext/dashboard/app-reader.js
           node --check app/src/main/assets/www/app.js
+          node --check app/src/main/assets/www/bridge.js
+          node --check app/src/main/assets/www/analytics.js
+          node --check app/src/main/assets/www/filters.js
           node --check app/src/main/assets/www/sync/sync-core.js
           node --check app/src/main/assets/www/ext/logic/store.js
           node --check app/src/main/assets/www/ext/logic/normalize.js

@@ -131,4 +131,52 @@ describe("sync.js — классификация до decode (главный ш�
     const s = String(r.authError ?? r.error ?? r.message ?? JSON.stringify(r));
     assert.ok(s.includes("429") || s.includes("ограничил частоту"), "след 429/частоты: " + s);
   });
+
+  it("первая страница уходит isNewData=true без page (форма сайта, бэкпорт расширения)", async () => {
+    const bodies = [];
+    globalThis.fetch = async (url, init) => {
+      bodies.push({ url: String(url), body: String(init && init.body || "") });
+      return textBody(200, '{"receipts":[]}');
+    };
+    const { check } = await import("../../main/assets/www/ext/logic/sync.js");
+    // тело-мусор не декодируется как turbo-stream — ожидаем отказ НЕ-auth класса,
+    // форма запроса при этом уже зафиксирована в bodies
+    await check().then(
+      () => {},
+      (e) => { assert.ok(!(e && e.name === "X5AuthError"), "мусорный 200 — не auth-ошибка: " + e.message); }
+    );
+    const first = bodies.find((b) => b.url.includes("history.data"));
+    assert.ok(first, "был запрос history.data");
+    assert.ok(first.body.includes("isNewData=true"), "страница 0 — isNewData=true: " + first.body);
+    assert.ok(!/(^|&)page=/.test(first.body), "у страницы 0 нет параметра page: " + first.body);
+  });
+
+  it("parseCreationMonth: месяц регистрации из лоадера; мусор и пусто — null", async () => {
+    const { parseCreationMonth } = await import("../../main/assets/www/ext/logic/sync.js");
+    assert.deepEqual(parseCreationMonth('…"creationDate","2019-05-12"…'), { y: 2019, m: 5 });
+    assert.equal(parseCreationMonth('…"creationDate","1999-05-12"…'), null); // раньше 2000 — мусор
+    assert.equal(parseCreationMonth("no date here"), null);
+    assert.equal(parseCreationMonth(""), null);
+  });
+
+  it("sync({allHistory:true}): лоадер спрашивает creationDate, стартовая точка — от него", async () => {
+    // лоадер — GET с _routes; основная форма — POST history.data
+    const calls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      calls.push(u);
+      if (u.includes("_routes=")) {
+        return textBody(200, '…"creationDate","2026-01-15"…');
+      }
+      // история: все месяцы пустые -> поиск начала быстро упрётся в 2 пустых подряд
+      return textBody(200, '{"receipts":[]}');
+    };
+    const { sync, X5AuthError } = await import("../../main/assets/www/ext/logic/sync.js");
+    const r = await sync({ allHistory: true, to: "2026-12-10", log: () => {} });
+    assert.ok(calls.some((u) => u.includes("_routes=")), "лоадер creationDate запрошен");
+    assert.equal(r.authError, null);
+    assert.ok(!(r instanceof X5AuthError));
+    // начало истории — не дальше месяца регистрации (пустые месяцы не расширяют окно)
+    assert.ok(r.from <= "2026-01-31", "from не позже месяца регистрации: " + r.from);
+  });
 });

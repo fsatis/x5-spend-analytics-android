@@ -64,10 +64,10 @@ class MainActivity : ComponentActivity() {
                 val f = cacheDir.resolve(PENDING_CSV_FILE)
                 if (f.exists()) {
                     try {
-                        val stored = f.readText(Charsets.UTF_8)
-                        val m = Regex(""""name"\s*:\s*"(.*)"\s*,\s*"content"\s*:\s*"(.*)"""", RegexOption.DOT_MATCHES_ALL)
-                            .find(stored)
-                        if (m != null) csv = m.groupValues[1] to m.groupValues[2]
+                        val stored = JSONObject(f.readText(Charsets.UTF_8))
+                        val name = stored.optString("name")
+                        val content = stored.optString("content")
+                        if (name.isNotEmpty() && content.isNotEmpty()) csv = name to content
                     } catch (_: Exception) {}
                     f.delete()
                 }
@@ -126,7 +126,8 @@ class MainActivity : ComponentActivity() {
             allowFileAccess = false            // всё содержимое — через AssetLoader
             allowContentAccess = false
             cacheMode = WebSettings.LOAD_DEFAULT
-            userAgentString = userAgentString   // UA WebView по умолчанию
+            // UA WebView по умолчанию — ничего не переопределяем (присваивание
+            // userAgentString = userAgentString было no-op и только путало)
         }
         CookieManager.getInstance().setAcceptCookie(true)
 
@@ -151,7 +152,17 @@ class MainActivity : ComponentActivity() {
                 view: WebView, request: WebResourceRequest
             ): Boolean {
                 // Внутренние страницы (appassets...) открываем в приложении,
-                // внешние ссылки (например, помощь) — системным браузером.
+                // внешние ссылки — системным браузером. Как в LoginActivity,
+                // нестандартные схемы (intent:, javascript: и пр.) гасим, а
+                // tel:/sms:/mailto: отдаём системе — иначе intent: мог бы
+                // дёрнуть произвольное приложение.
+                val scheme = request.url.scheme
+                if (scheme != "http" && scheme != "https") {
+                    if (scheme == "tel" || scheme == "sms" || scheme == "mailto" || scheme == "telprompt") {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                    }
+                    return true
+                }
                 return if (request.url.host == "appassets.androidplatform.net") false
                 else {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
@@ -190,8 +201,13 @@ class MainActivity : ComponentActivity() {
     /** Вызывается из JsAppBridge («Выгрузка CSV»). */
     fun exportCsv(fileName: String, content: String) {
         pendingCsv = fileName to content
+        // JSONObject сам экранирует переводы строк и кавычки: ручная сборка JSON
+        // с replace("\"","\\\"") не покрывала \n и портила файл (ревью 17.12, 7.3)
         cacheDir.resolve(PENDING_CSV_FILE).writeText(
-            """{"name":"${fileName.replace("\"", "\\\"")}","content":"${content.replace("\"", "\\\"")}"}""",
+            JSONObject()
+                .put("name", fileName)
+                .put("content", content)
+                .toString(),
             Charsets.UTF_8
         )
         csvLauncher.launch(fileName)

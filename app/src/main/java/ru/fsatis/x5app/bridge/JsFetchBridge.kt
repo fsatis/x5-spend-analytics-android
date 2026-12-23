@@ -34,11 +34,17 @@ class JsFetchBridge {
                     }
                 }
                 val body = if (req.has("body") && !req.isNull("body")) req.getString("body") else null
+                // redirect-режим из fetch-инициализации: "manual" — не следовать
+                // за 3xx (как настоящий fetch), иначе — OkHttp-поведение по умолчанию.
+                // refreshSession() в ext/logic/sync.js ждёт именно manual: 3xx там
+                // признак мёртвой сессии, а не страница, за которой надо идти.
+                val manualRedirect = req.optString("redirect") == "manual"
                 val res = ApiClient.execute(
                     url,
                     req.optString("method", "GET"),
                     headers,
-                    body
+                    body,
+                    manualRedirect
                 )
                 if (res.error != null) envelopeError(res.error)
                 else JSONObject()

@@ -110,11 +110,18 @@ async function main() {
         const chips = [...document.querySelectorAll('#sheet [data-group="period"] .chip')];
         return chips[1].classList.contains('on') && chips.every((c, i) => i === 1 || !c.classList.contains('on'));
       })));
-    verdict('«Сбросить» гасит .on у всех чипов шторы',
-      await clk('#filterReset').then(() => ev(() => [...document.querySelectorAll('#sheet .chip')].every((c) => !c.classList.contains('on')))));
+    verdict('«Сбросить» гасит .on у всех чипов шторы (кроме «Все» по умолчанию)',
+      await clk('#filterReset').then(() => ev(() => {
+        const on = [...document.querySelectorAll('#sheet .chip.on')];
+        // после сброса активны только чипы-«Все» (period сбрасывается в 90 дней по умолчанию)
+        return on.every((c) => c.textContent === 'Все' || c.textContent === '90 дней');
+      })));
 
     verdict('чип глубины 24 пишет window.__x5SyncMonths и localStorage 24',
       await clk('#depthSeg b:nth-child(2)').then(() => ev(() => window.__x5SyncMonths === 24 && localStorage.getItem('x5-sync-months') === '24')));
+
+    verdict('чекбокс «Вся история» пишет localStorage x5-sync-all',
+      await clk('#ckAll').then(() => ev(() => localStorage.getItem('x5-sync-all') === '1')));
 
     verdict('кнопка «Обновить сейчас» зовёт window.X5App.syncNow',
       await clk('#btnSync').then(() => ev(() => window.__x5uiCalls.syncNow.length === 1)));
@@ -135,17 +142,29 @@ async function main() {
           const db = req.result, tx = db.transaction(['receipts', 'items'], 'readwrite');
           const rs = tx.objectStore('receipts'), is = tx.objectStore('items');
           let left = 60;
+          // три категории циклом: пончик/легенда «Расходов» и фильтр категорий
+          // проверяются на фактических данных; normName даёт серию для «Цен»
+          const PRODUCTS = [
+            { name: 'Кофе Jacobs 190 г', normName: 'КОФЕ JACOBS 190', category: 'Чай, кофе, какао', price: 479 },
+            { name: 'Молоко 3,2 % 0,9 л', normName: 'МОЛОКО 3,2 0,9', category: 'Молочные продукты', price: 89.9 },
+            { name: 'Хлеб Бородинский 400 г', normName: 'ХЛЕБ БОРОДИНСКИЙ 400', category: 'Хлеб и выпечка', price: 59.9 },
+          ];
           (function next() {
             if (left === 0) { tx.oncomplete = () => resolve(); return; }
             const id = 't' + left;
-            rs.put({ id, receiptDate: '2026-12-' + String(left % 28 + 1).padStart(2, '0'), receiptTime: '1' + (left % 60) + ':00', brand: 'Пятёрочка', total: 100 + left, items: [{ name: 'Кофе Jacobs 190 г', qty: 1, unitPrice: 479 }] });
-            is.put({ receiptId: id, name: 'Кофе Jacobs 190 г', qty: 1, unitPrice: 479, lineNo: 1 });
+            const p = PRODUCTS[left % PRODUCTS.length];
+            rs.put({ id, receiptDate: '2026-12-' + String(left % 28 + 1).padStart(2, '0'), receiptTime: '1' + (left % 60) + ':00', brand: 'Пятёрочка', place: 'Ленинский, 87', total: 100 + left, items: [{ name: p.name, qty: 1, unitPrice: p.price, total: p.price, category: p.category, normName: p.normName }] });
+            is.put({ receiptId: id, name: p.name, qty: 1, unitPrice: p.price, total: p.price, category: p.category, normName: p.normName, lineNo: 1 });
             left--; next();
           })();
         };
         req.onerror = () => reject(req.error);
       });
       window.X5Reader.render(1);
+      // аналитика (Обзор/Расходы/Цены/Наблюдения) читает ту же базу через свой
+      // reload — в реальном приложении его зовут старт модуля и смена статуса
+      // синка; в харнессе данные легли напрямую в IndexedDB — зовём вручную
+      if (window.X5Analytics) window.X5Analytics.reload();
     });
     await page.waitForFunction(() => document.querySelectorAll('#recs .rec').length === 50, { timeout: 10000 });
 
@@ -156,7 +175,82 @@ async function main() {
       await ev(() => document.getElementById('recsCount').textContent === '60 чеков · реестр'));
     verdict('пагинация: клик на страницу 2 → 10 записей',
       await clk('#recsNav [data-p="2"]').then(() => page.waitForFunction(() => document.querySelectorAll('#recs .rec').length === 10, { timeout: 10000 })).then(() => true));
-    verdict('CSV-кнопка зовёт X5App.exportCsv с именем файла и BOM-телом',
+
+    // ---- фильтры и поиск: проводка через общее состояние (filters.js) ----
+    verdict('поиск «Кофе» режет реестр до 20 чеков с кофе и зажигает фильтр',
+      await ev(() => {
+        document.getElementById('srchInput').value = 'Кофе';
+        document.getElementById('srchInput').dispatchEvent(new Event('input'));
+        return true;
+      }).then(() => page.waitForFunction(() =>
+        document.getElementById('filtersPill').textContent === 'Фильтры · 1' &&
+        document.getElementById('recsCount').textContent === '20 из 60 чеков · реестр',
+      { timeout: 8000 })));
+    verdict('поиск без совпадений даёт честную пустую выборку, поиск сбрасывается',
+      await ev(async () => {
+        document.getElementById('srchInput').value = 'сыр';
+        document.getElementById('srchInput').dispatchEvent(new Event('input'));
+        await new Promise((r) => setTimeout(r, 600));
+        const empty = document.getElementById('recs').textContent.includes('По выбранным фильтрам чеков нет');
+        document.getElementById('srchInput').value = '';
+        document.getElementById('srchInput').dispatchEvent(new Event('input'));
+        await new Promise((r) => setTimeout(r, 600));
+        return empty && document.getElementById('filtersPill').textContent === 'Фильтры · 0';
+      }));
+    verdict('активный чип поиска появляется над реестром и снимается кликом',
+      await ev(async () => {
+        document.getElementById('srchInput').value = 'Кофе';
+        document.getElementById('srchInput').dispatchEvent(new Event('input'));
+        await new Promise((r) => setTimeout(r, 400));
+        const chip = document.querySelector('#activeChips [data-kill="q"]');
+        if (!chip) return false;
+        chip.click();
+        await new Promise((r) => setTimeout(r, 400));
+        return document.getElementById('srchInput').value === '' && document.getElementById('filtersPill').textContent === 'Фильтры · 0';
+      }));
+    verdict('фильтр «Доставка» (нет таких чеков) — честная пустая выборка с подсказкой',
+      await ev(async () => {
+        X5Filters.apply({ pt: 'delivery' });
+        await new Promise((r) => setTimeout(r, 400));
+        const ok = document.getElementById('recs').textContent.includes('По выбранным фильтрам чеков нет');
+        X5Filters.apply({ pt: 'all' });
+        await new Promise((r) => setTimeout(r, 400));
+        return ok;
+      }));
+
+    // ---- аналитика: экраны считаются из IndexedDB, а не демо-разметка ----
+    verdict('Обзор: KPI рендерятся из данных (4 карточки, суммы не «18 420 ₽» демо)',
+      await ev(() => {
+        const k = document.querySelectorAll('#ov-kpis .kpi');
+        return k.length === 4 && document.getElementById('ov-kpis').textContent.includes('₽') &&
+          !document.getElementById('ov-kpis').textContent.includes('18 420');
+      }));
+    verdict('Обзор: график по месяцам построен из данных (есть SVG-столбцы)',
+      await ev(() => document.querySelectorAll('#ov-month svg rect').length > 0));
+    verdict('Расходы: пончик категорий строится из позиций (svg circle), легенда с фактической категорией',
+      await ev(() => document.querySelectorAll('#sp-cats svg circle').length > 1 &&
+        document.getElementById('sp-cats').textContent.includes('Чай, кофе, какао')));
+    verdict('Расходы: точки покупок заполнены фактическим брендом',
+      await ev(() => document.getElementById('sp-places').textContent.includes('Пятёрочка')));
+    verdict('Цены: индекс корзины посчитан (не «—»), таблица лидеров не пуста',
+      await ev(() => {
+        const v = document.querySelector('#pr-kpi-idx .v').textContent;
+        return /[+-]?\d/.test(v) && v !== '—' && document.getElementById('pr-table').children.length > 0;
+      }));
+    verdict('Наблюдения: открываются и рендерят карточки из данных',
+      await clk('#bnav [data-scr="overview"]').then(() => clk('[data-nav="insights"]')).then(() => ev(() =>
+        document.getElementById('scr-insights').classList.contains('on') && document.querySelectorAll('#ins-list .a').length > 0)));
+    verdict('«← назад к обзору» реально возвращает на вкладку «Обзор» (фикс мёртвой ссылки)',
+      await clk('#scr-insights [data-nav="overview"]').then(() => ev(() =>
+        document.getElementById('scr-overview').classList.contains('on') &&
+        !document.getElementById('scr-insights').classList.contains('on'))));
+    verdict('категории в шторе фильтров — из фактических данных (не хардкод «Овощи-фрукты»)',
+      await ev(() => document.querySelector('#sheet [data-group="category"]').textContent.includes('Чай, кофе, какао') &&
+        !document.getElementById('sheet').textContent.includes('Овощи-фрукты')));
+    verdict('живой счётчик «Показать N чеков» в шторе (не статичное «96»)',
+      await clk('#filtersPill').then(() => ev(() => document.getElementById('filterApply').textContent === 'Показать 60 чеков')));
+
+    verdict('CSV-кнопка зовет X5App.exportCsv с именем файла и BOM-телом',
       await clk('#btnCsv').then(() => ev(() => window.__x5uiCalls.exportCsv.length === 1 && window.__x5uiCalls.exportCsv[0][0] === 'x5-receipts.csv' && window.__x5uiCalls.exportCsv[0][1].startsWith('\ufeffдата;'))));
 
     // ---- тост сайта 1 (app.js refreshSyncPill: переход running→ok/fail) ----

@@ -27,7 +27,10 @@
       url: url,
       method: init.method || 'GET',
       headers: headers,
-      body: typeof init.body === 'string' ? init.body : null
+      body: typeof init.body === 'string' ? init.body : null,
+      // redirect-режим как у настоящего fetch: "manual" -> нативный OkHttp не
+      // следует за 3xx и возвращает статус (refreshSession ждёт именно это)
+      redirect: init.redirect || 'follow'
     };
 
     return Promise.resolve().then(function () {

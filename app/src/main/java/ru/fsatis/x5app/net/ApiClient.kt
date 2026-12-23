@@ -56,7 +56,8 @@ object ApiClient {
         url: String,
         method: String,
         headers: Map<String, String>,
-        body: String?
+        body: String?,
+        manualRedirect: Boolean = false
     ): Result {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> builder.header(k, v) }
@@ -71,7 +72,19 @@ object ApiClient {
             }
         }
         return try {
-            client.newCall(builder.build()).execute().use { resp ->
+            // manualRedirect: fetch({redirect:"manual"}) — клиент сам решает, что
+            // делать с 3xx (refreshSession читает статус как признак ошибки).
+            // followRedirects у OkHttpClient immutable — клонируем билдер под запрос.
+            val call = if (manualRedirect) {
+                client.newBuilder()
+                    .followRedirects(false)
+                    .followSslRedirects(false)
+                    .build()
+                    .newCall(builder.build())
+            } else {
+                client.newCall(builder.build())
+            }
+            call.execute().use { resp ->
                 val ct = resp.header("Content-Type") ?: "text/plain"
                 Result(resp.code, resp.body?.string() ?: "", ct)
             }
