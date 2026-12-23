@@ -124,6 +124,7 @@
   try {
     var savedMonths = parseInt(localStorage.getItem('x5-sync-months'), 10);
     if (!isNaN(savedMonths) && savedMonths >= 12 && savedMonths <= 60) window.__x5SyncMonths = savedMonths;
+    else window.__x5SyncMonths = 12;
   } catch (e) {}
   document.getElementById('depthSeg').addEventListener('click', function (e) {
     var b = e.target.closest('b');
@@ -218,7 +219,7 @@
   function refreshApplyCounter() {
     var el = document.getElementById('filterApply');
     if (!el) return;
-    var n = window.X5Analytics && window.X5Analytics.count ? window.X5Analytics.count() : 0;
+    var n = window.X5Analytics && typeof window.X5Analytics.count === 'function' ? window.X5Analytics.count() : 0;
     el.textContent = 'Показать ' + n + ' ' + plural(n, ['чек', 'чека', 'чеков']);
   }
 

@@ -65,7 +65,7 @@ function isDelivery(rec) { return /deliver|достав/i.test(String(rec.purcha
 function buildRec(rec) {
   var itemsHtml = '';
   var pts = '';
-  if (rec.pointsPaid > 0) pts = '<div class="pts">оплачено баллами: ' + money(rec.pointsPaid) + '</div>';
+  if (rec.pointsPaid != null && rec.pointsPaid > 0) pts = '<div class="pts">оплачено баллами: ' + money(rec.pointsPaid) + '</div>';
   if (rec.items) {
     for (var i = 0; i < rec.items.length; i++) {
       var it = rec.items[i];

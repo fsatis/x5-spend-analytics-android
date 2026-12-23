@@ -265,9 +265,10 @@ function itemsOf(rs) {
 /* месяцы окна фильтра (как winMonths): все календарные месяцы периода, а не только месяцы с чеками */
 function winMonths() {
   var st = X5Filters.state;
-  var from = X5Filters.minDate() || (cache.recs.length ? cache.recs[0].receiptDate : new Date().toISOString().slice(0, 10));
-  var to = st.days && st.days !== 'all' ? new Date().toISOString().slice(0, 10)
-    : (cache.recs.length ? cache.recs[cache.recs.length - 1].receiptDate : from);
+  var defFrom = cache.recs.length ? cache.recs[0].receiptDate : new Date().toISOString().slice(0, 10);
+  var from = X5Filters.minDate() || defFrom;
+  var defTo = cache.recs.length ? cache.recs[cache.recs.length - 1].receiptDate : from;
+  var to = st.days && st.days !== 'all' ? new Date().toISOString().slice(0, 10) : defTo;
   if (st.month !== 'all') { from = st.month + '-01'; to = st.month + '-28'; }
   var keys = [];
   var y = +from.slice(0, 4), m = +from.slice(5, 7);
